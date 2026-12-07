@@ -54,7 +54,7 @@ export const translations = {
     exploreCoursesSub: "Start learning with courses designed by Armenian educators.",
     seeAll: "See all →",
     browseCourses: "Browse Courses",
-    browseCoursesSub: "Explore courses built by educators at Teach For Armenia.",
+    browseCoursesSub: "Explore courses built by educators at Armenia Education Initiative.",
     noCourses: "No courses found.",
     viewCourse: "View course →",
 
@@ -73,7 +73,7 @@ export const translations = {
     createAccount: "Create free account →",
 
     // Footer
-    builtBy: "Built by Teach For Armenia",
+    builtBy: "Built by Armenia Education Initiative",
     allRights: "All rights reserved.",
 
     // Course language badges
@@ -162,7 +162,7 @@ export const translations = {
     exploreCoursesSub: "Սկսեք սովորել հայաստանյան մանկավարժների կողմից կազմված դասընթացներով:",
     seeAll: "Տեսնել բոլորը →",
     browseCourses: "Դասընթացների Դիտարկում",
-    browseCoursesSub: "Ուսումնասիրեք Teach For Armenia-ի մանկավարժների կողմից կառուցված դասընթացները:",
+    browseCoursesSub: "Ուսումնասիրեք Հայաստանի կրթական նախաձեռնության մանկավարժների կողմից ստեղծված դասընթացները։",
     noCourses: "Դասընթացներ չեն գտնվել:",
     viewCourse: "Տեսնել դասընթացը →",
 
@@ -181,7 +181,7 @@ export const translations = {
     createAccount: "Ստեղծել անվճար հաշիվ →",
 
     // Footer
-    builtBy: "Կառուցված Teach For Armenia-ի կողմից",
+    builtBy: "Ստեղծված է Հայաստանի կրթական նախաձեռնության կողմից",
     allRights: "Բոլոր իրավունքները պաշտպանված են:",
 
     // Course language badges

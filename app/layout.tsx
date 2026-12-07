@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/react";
+import "@fontsource/bebas-neue/400.css";
+import "@fontsource/lato/400.css";
+import "@fontsource/lato/700.css";
+import "@fontsource/lato/900.css";
+import "@fontsource/noto-sans-armenian/armenian-400.css";
+import "@fontsource/noto-sans-armenian/armenian-700.css";
+import "@fontsource/noto-sans-armenian/armenian-800.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

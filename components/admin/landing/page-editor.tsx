@@ -7,6 +7,8 @@ import { BLOCK_CATALOG, newBlock, type Block, type BlockType } from "@/lib/landi
 import type { PageRecord } from "@/lib/landing/store";
 import { BlockView } from "@/components/landing/block-views";
 import { BlockFields } from "./block-fields";
+import type { CoursePreview } from "@/lib/landing/course-preview";
+import { DEFAULT_HOME_BLOCKS } from "@/lib/landing/defaults";
 
 interface Localized { en: string; hy: string }
 
@@ -18,7 +20,7 @@ function uuid(): string {
 
 const catalogLabel = (t: BlockType) => BLOCK_CATALOG.find((c) => c.type === t)!;
 
-export function PageEditor({ initial, previewHref }: { initial: PageRecord; previewHref: string }) {
+export function PageEditor({ initial, previewHref, courses = [] }: { initial: PageRecord; previewHref: string; courses?: CoursePreview[] }) {
   const [blocks, setBlocks] = useState<Block[]>(initial.blocks);
   const [title, setTitle] = useState<Localized>(initial.title);
   const [status, setStatus] = useState<"draft" | "published">(initial.status);
@@ -68,6 +70,16 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
     dirty();
   };
 
+  /** Replace every section with the AEI-branded template (nothing is saved until "Save"). */
+  const loadTemplate = () => {
+    if (!window.confirm("Replace all sections on this page with the AEI template? Your current sections will be lost once you click Save.")) return;
+    const fresh = structuredClone(DEFAULT_HOME_BLOCKS).map((b) => ({ ...b, id: uuid() })) as Block[];
+    setBlocks(fresh);
+    setSelectedId(fresh[0]?.id ?? null);
+    setTab("preview");
+    dirty();
+  };
+
   async function save() {
     setSaving(true); setError(""); setSaved(false);
     try {
@@ -106,6 +118,9 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
             <option value="draft">Draft</option>
             <option value="published">Published</option>
           </select>
+          {initial.slug === "home" && (
+            <button onClick={loadTemplate} className="rounded-lg border border-[#7000E3]/30 px-3 py-2 text-sm font-medium text-[#7000E3] hover:bg-[#7000E3]/5">Load AEI template</button>
+          )}
           <a href={previewHref} target="_blank" rel="noopener noreferrer" className="text-sm text-gray-600 hover:text-gray-900">View ↗</a>
           <button onClick={() => void save()} disabled={saving} className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {saving ? "Saving…" : "Save"}
@@ -181,19 +196,19 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
             selected ? (
               <div className="rounded-xl border bg-white p-4">
                 <p className="mb-3 text-sm font-semibold text-gray-700">{catalogLabel(selected.type).icon} {catalogLabel(selected.type).label}</p>
-                <BlockFields block={selected} lang={lang} onChange={(data) => updateData(selected.id, data)} />
+                <BlockFields block={selected} lang={lang} courses={courses} onChange={(data) => updateData(selected.id, data)} />
               </div>
             ) : (
               <div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-gray-400">Select a section on the left to edit it, or add one.</div>
             )
           ) : (
-            <div className="overflow-hidden rounded-xl border bg-white">
+            <div className={`overflow-hidden rounded-xl border bg-white font-body ${lang === "hy" ? "aei-hy" : ""}`}>
               {blocks.length === 0 && <div className="p-8 text-center text-sm text-gray-400">No sections yet.</div>}
               {blocks.map((b) => (
                 <div key={b.id} className="relative">
                   {!b.visible && <span className="absolute right-2 top-2 z-10 rounded bg-gray-800/70 px-2 py-0.5 text-xs text-white">Hidden</span>}
                   <div style={{ opacity: b.visible ? 1 : 0.4 }}>
-                    <BlockView block={{ ...b, visible: true }} ctx={{ lang, onAuth: () => {} }} />
+                    <BlockView block={{ ...b, visible: true }} ctx={{ lang, onAuth: () => {}, courses, editing: true }} />
                   </div>
                 </div>
               ))}
