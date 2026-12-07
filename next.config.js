@@ -4,7 +4,7 @@ const nextConfig = {
     staleTimes: { dynamic: 0 },
   },
   images: {
-    remotePatterns: [{ hostname: "*.supabase.co" }],
+    remotePatterns: [{ hostname: "*.supabase.co" }, { hostname: "images.unsplash.com" }],
   },
 
   // pdfjs-dist (used by react-pdf) has an optional Node "canvas" dependency
@@ -40,7 +40,7 @@ const nextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.youtube.com https://challenges.cloudflare.com",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: *.supabase.co",
+              "img-src 'self' data: blob: *.supabase.co https://images.unsplash.com",
               "media-src 'self' blob: *.supabase.co https://drive.google.com",
               "font-src 'self'",
               "frame-src 'self' https://www.youtube.com https://player.vimeo.com https://drive.google.com https://docs.google.com https://www.canva.com https://challenges.cloudflare.com https://*.supabase.co",

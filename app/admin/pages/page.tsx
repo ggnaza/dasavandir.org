@@ -26,8 +26,8 @@ export default async function AdminPagesIndex() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Pages</h1>
-        <p className="mt-1 text-sm text-gray-500">Edit the public landing page, add marketing pages, and manage the site navigation.</p>
+        <h1 className="text-2xl font-bold">Website</h1>
+        <p className="mt-1 text-sm text-gray-500">Edit the public homepage (texts, photos, featured courses), add marketing pages, and manage the site navigation.</p>
       </div>
 
       <PagesAdmin pages={summaries} />

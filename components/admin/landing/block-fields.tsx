@@ -1,16 +1,19 @@
 "use client";
 
 import type { Lang } from "@/lib/i18n";
-import type { Block } from "@/lib/landing/blocks";
+import type { Block, Localized } from "@/lib/landing/blocks";
+import type { CoursePreview } from "@/lib/landing/course-preview";
 import { LessonContentEditor } from "@/components/lesson-content-editor";
 import { Field, LocalizedInput, ColorInput, ImageInput, ButtonEditor, TextInput } from "./field-inputs";
 
-type Props = { block: Block; lang: Lang; onChange: (data: Block["data"]) => void };
+type Props = { block: Block; lang: Lang; onChange: (data: Block["data"]) => void; courses?: CoursePreview[] };
+
+const emptyL = (): Localized => ({ en: "", hy: "" });
 
 const addBtn = "text-xs font-medium text-brand-600 hover:text-brand-700";
 const removeBtn = "text-xs text-red-500 hover:text-red-600";
 
-export function BlockFields({ block, lang, onChange }: Props) {
+export function BlockFields({ block, lang, onChange, courses = [] }: Props) {
   switch (block.type) {
     case "hero": {
       const d = block.data;
@@ -26,6 +29,21 @@ export function BlockFields({ block, lang, onChange }: Props) {
           </div>
           <ButtonEditor label="Primary button" value={d.primary} lang={lang} onChange={(primary) => onChange({ ...d, primary })} />
           <ButtonEditor label="Secondary button" value={d.secondary} lang={lang} onChange={(secondary) => onChange({ ...d, secondary })} />
+          <LocalizedInput label="Floating badge (optional)" value={d.badge ?? emptyL()} lang={lang} onChange={(badge) => onChange({ ...d, badge })} />
+          <div className="rounded-lg border border-gray-200 p-3 space-y-2">
+            <p className="text-xs font-semibold text-gray-600">Hero photos — shown black &amp; white in the AEI circle, square and hexagon</p>
+            {(["Circle photo", "Square photo", "Hexagon photo"] as const).map((label, i) => (
+              <ImageInput
+                key={i}
+                label={label}
+                value={d.images?.[i] ?? ""}
+                onChange={(src) => {
+                  const images = [0, 1, 2].map((j) => (j === i ? src : d.images?.[j] ?? ""));
+                  onChange({ ...d, images });
+                }}
+              />
+            ))}
+          </div>
         </div>
       );
     }
@@ -123,5 +141,141 @@ export function BlockFields({ block, lang, onChange }: Props) {
         </div>
       );
     }
+    case "marquee": {
+      const d = block.data;
+      return (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <ColorInput label="Background" value={d.bgColor} onChange={(bgColor) => onChange({ ...d, bgColor })} />
+            <ColorInput label="Text colour" value={d.textColor} onChange={(textColor) => onChange({ ...d, textColor })} />
+          </div>
+          {d.items.map((it, i) => (
+            <div key={i} className="flex items-end gap-2">
+              <div className="flex-1"><LocalizedInput label={`Phrase ${i + 1}`} value={it} lang={lang} onChange={(v) => onChange({ ...d, items: d.items.map((x, j) => (j === i ? v : x)) })} /></div>
+              <button className={`${removeBtn} pb-2`} onClick={() => onChange({ ...d, items: d.items.filter((_, j) => j !== i) })}>Remove</button>
+            </div>
+          ))}
+          {d.items.length < 12 && <button className={addBtn} onClick={() => onChange({ ...d, items: [...d.items, emptyL()] })}>+ Add phrase</button>}
+        </div>
+      );
+    }
+    case "steps": {
+      const d = block.data;
+      const setItem = (i: number, patch: Partial<typeof d.items[number]>) =>
+        onChange({ ...d, items: d.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
+      return (
+        <div className="space-y-3">
+          <LocalizedInput label="Section title" value={d.title} lang={lang} onChange={(title) => onChange({ ...d, title })} />
+          <LocalizedInput label="Section subtitle" value={d.subtitle} lang={lang} onChange={(subtitle) => onChange({ ...d, subtitle })} />
+          <ColorInput label="Background" value={d.bgColor} onChange={(bgColor) => onChange({ ...d, bgColor })} />
+          {d.items.map((it, i) => (
+            <div key={i} className="rounded-lg border border-gray-200 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-600">Step {i + 1}</span>
+                <button className={removeBtn} onClick={() => onChange({ ...d, items: d.items.filter((_, j) => j !== i) })}>Remove</button>
+              </div>
+              <LocalizedInput label="Title" value={it.title} lang={lang} onChange={(title) => setItem(i, { title })} />
+              <LocalizedInput label="Description" value={it.desc} lang={lang} multiline onChange={(desc) => setItem(i, { desc })} />
+            </div>
+          ))}
+          {d.items.length < 6 && <button className={addBtn} onClick={() => onChange({ ...d, items: [...d.items, { title: emptyL(), desc: emptyL() }] })}>+ Add step</button>}
+        </div>
+      );
+    }
+    case "courses": {
+      const d = block.data;
+      return (
+        <div className="space-y-3">
+          <LocalizedInput label="Section title" value={d.title} lang={lang} onChange={(title) => onChange({ ...d, title })} />
+          <LocalizedInput label="Section subtitle" value={d.subtitle} lang={lang} multiline onChange={(subtitle) => onChange({ ...d, subtitle })} />
+          <LocalizedInput label="Card button text" value={d.cardCta} lang={lang} onChange={(cardCta) => onChange({ ...d, cardCta })} />
+          <ColorInput label="Background" value={d.bgColor} onChange={(bgColor) => onChange({ ...d, bgColor })} />
+          <CoursePicker value={d.courseIds} limit={d.limit} courses={courses} onChange={(courseIds) => onChange({ ...d, courseIds })} onLimit={(limit) => onChange({ ...d, limit })} />
+          <ButtonEditor label="“See all” button" value={d.viewAll} lang={lang} onChange={(viewAll) => onChange({ ...d, viewAll })} />
+        </div>
+      );
+    }
   }
+}
+
+/**
+ * Choose which courses the "Featured courses" section shows, and in what order.
+ * Only published public/paid courses are offered (private/internal are never shown publicly).
+ * Leaving the list empty shows the newest courses automatically.
+ */
+function CoursePicker({
+  value, limit, courses, onChange, onLimit,
+}: { value: string[]; limit: number; courses: CoursePreview[]; onChange: (ids: string[]) => void; onLimit: (n: number) => void }) {
+  const byId = new Map(courses.map((c) => [c.id, c]));
+  const selected = value.filter((id) => byId.has(id));
+  const missing = value.length - selected.length;
+  const available = courses.filter((c) => !value.includes(c.id));
+  const move = (i: number, dir: -1 | 1) => {
+    const j = i + dir;
+    if (j < 0 || j >= selected.length) return;
+    const next = [...selected];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  const price = (c: CoursePreview) => (c.is_paid ? (c.price_amd ? `${c.price_amd.toLocaleString("en-US")} ֏` : "Paid") : "Free");
+
+  return (
+    <div className="rounded-lg border border-gray-200 p-3 space-y-3">
+      <div>
+        <p className="text-xs font-semibold text-gray-600">Courses shown</p>
+        <p className="mt-0.5 text-xs text-gray-400">
+          Visitors click a card → course preview page → create account → buy / enrol. Only published public &amp; paid courses can be featured.
+        </p>
+      </div>
+
+      {selected.length === 0 ? (
+        <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-500 space-y-2">
+          <p>Automatic: showing the newest courses. Pick courses below to choose them yourself.</p>
+          <label className="flex items-center gap-2">
+            How many:
+            <input type="number" min={1} max={12} value={limit} onChange={(e) => onLimit(Math.min(12, Math.max(1, Number(e.target.value) || 1)))} className="w-16 rounded border border-gray-200 px-2 py-1" />
+          </label>
+        </div>
+      ) : (
+        <ol className="space-y-1.5">
+          {selected.map((id, i) => {
+            const c = byId.get(id)!;
+            return (
+              <li key={id} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5">
+                <span className="w-5 text-center text-xs font-bold text-gray-400">{i + 1}</span>
+                {c.cover_image_url
+                  ? <img src={c.cover_image_url} alt="" className="h-8 w-12 rounded object-cover" />
+                  : <span className="h-8 w-12 rounded bg-[#7000E3]" />}
+                <span className="flex-1 truncate text-sm text-gray-800">{c.title}</span>
+                <span className="text-xs text-gray-500">{price(c)}</span>
+                <button title="Move up" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↑</button>
+                <button title="Move down" onClick={() => move(i, 1)} disabled={i === selected.length - 1} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↓</button>
+                <button title="Remove" onClick={() => onChange(selected.filter((x) => x !== id))} className="px-1 text-red-400 hover:text-red-600">✕</button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {missing > 0 && (
+        <p className="text-xs text-amber-600">{missing} picked course{missing > 1 ? "s are" : " is"} no longer published/public and won&apos;t show (remove it or publish it again).</p>
+      )}
+
+      {selected.length < 12 && (
+        available.length > 0 ? (
+          <select
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+            value=""
+            onChange={(e) => { if (e.target.value) onChange([...selected, e.target.value]); }}
+          >
+            <option value="">+ Add a course…</option>
+            {available.map((c) => (
+              <option key={c.id} value={c.id}>{c.title} · {price(c)}</option>
+            ))}
+          </select>
+        ) : courses.length === 0 ? (
+          <p className="text-xs text-gray-400">No published public or paid courses yet. Publish a course (Access: Public or Paid) to feature it here.</p>
+        ) : null
+      )}
+    </div>
+  );
 }

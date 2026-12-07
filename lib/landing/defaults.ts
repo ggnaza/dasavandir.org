@@ -3,32 +3,77 @@ import type { Block } from "./blocks";
 /**
  * Default content for the public marketing site (ADR-0006).
  *
- * These reproduce today's hardcoded homepage / nav / footer EXACTLY, so making
- * the homepage DB-backed is a zero-visual-regression change. They are the
- * fallback the public renderer uses when no DB row exists yet, and the starting
- * content the admin editor loads the first time the `home` page is opened.
- *
- * Content mirrors `lib/i18n.ts` (en/hy) and `app/home-client.tsx`. Keep the two
- * in sync until the DB row is the operator's source of truth.
+ * They are the fallback the public renderer uses when no DB row exists yet, and
+ * the starting content the admin editor loads the first time the `home` page is
+ * opened (or when the operator clicks "Load AEI template").
  */
 
+const L = (en: string, hy: string) => ({ en, hy });
+
+/** Placeholder photos (shown B&W with a purple tint). Replace from Admin → Website → Home → Hero. */
+const PLACEHOLDER_PHOTOS = [
+  "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=70",
+  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=70",
+  "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=70",
+];
+
+/**
+ * The AEI-branded landing page (Dasavandir.org, powered by Armenia Education Initiative).
+ * Used when no `home` row is saved yet, and by the editor's "Load AEI template" button.
+ */
 export const DEFAULT_HOME_BLOCKS: Block[] = [
   {
     id: "home-hero",
     type: "hero",
     visible: true,
     data: {
-      tag: { en: "Teach For Armenia", hy: "Teach For Armenia" },
-      title: { en: "The learning platform", hy: "Ուսուցման հարթակ" },
-      titleAccent: { en: "built for educators.", hy: "կառուցված մանկավարժների համար։" },
-      desc: {
-        en: "Dasavandir.org is an AI-powered learning management system built on Teach For Armenia's decade of experience transforming education across Armenia.",
-        hy: "Dasavandir.org-ը արհեստական բանականությամբ աշխատող ուսուցման կառավարման համակարգ է, որ հիմնված է Teach For Armenia-ի տասնամյա փորձի վրա՝ Հայաստանում կրթությունը փոխակերպելու համար:",
-      },
-      primary: { label: { en: "Start for free →", hy: "Սկսել Անվճար →" }, action: "signup", href: "" },
-      secondary: { label: { en: "Sign in", hy: "Մուտք" }, action: "login", href: "" },
-      bgColor: "#323131",
-      accentColor: "#EC5328",
+      tag: L("Dasavandir.org · powered by AEI", "Dasavandir.org · AEI"),
+      title: L("Learn boldly.", "Սովորիր համարձակ։"),
+      titleAccent: L("Teach brilliantly.", "Դասավանդիր փայլուն։"),
+      desc: L(
+        "Courses built on a decade of transforming classrooms across Armenia — with an AI tutor in every lesson, real feedback on your work, and certificates that matter.",
+        "Դասընթացներ՝ ստեղծված Հայաստանի դասարանները փոխակերպելու տասնամյա փորձի հիման վրա՝ յուրաքանչյուր դասում AI ուսուցչով, ձեր աշխատանքի իրական գնահատմամբ և արժեքավոր հավաստագրերով։",
+      ),
+      primary: { label: L("Explore courses →", "Դիտել դասընթացները →"), action: "link", href: "/courses" },
+      secondary: { label: L("Create free account", "Ստեղծել անվճար հաշիվ"), action: "signup", href: "" },
+      bgColor: "#272626",
+      accentColor: "#7000E3",
+      badge: L("AI tutor in every lesson", "AI ուսուցիչ յուրաքանչյուր դասում"),
+      images: PLACEHOLDER_PHOTOS,
+    },
+  },
+  {
+    id: "home-marquee",
+    type: "marquee",
+    visible: true,
+    data: {
+      bgColor: "#EF5F10",
+      textColor: "#272626",
+      items: [
+        L("AI tutor", "AI ուսուցիչ"),
+        L("Certificates", "Հավաստագրեր"),
+        L("Real classrooms", "Իրական դասարաններ"),
+        L("Expert feedback", "Փորձագիտական արձագանք"),
+        L("Learn anywhere", "Սովորիր ամենուր"),
+        L("Made in Armenia", "Ստեղծված Հայաստանում"),
+      ],
+    },
+  },
+  {
+    id: "home-courses",
+    type: "courses",
+    visible: true,
+    data: {
+      title: L("Featured courses", "Առաջարկվող դասընթացներ"),
+      subtitle: L(
+        "Hand-picked programs to grow your skills. Start today, learn at your own pace.",
+        "Ընտրված ծրագրեր՝ ձեր հմտությունները զարգացնելու համար։ Սկսեք այսօր, սովորեք ձեր տեմպով։",
+      ),
+      courseIds: [],
+      limit: 6,
+      cardCta: L("View course", "Դիտել դասընթացը"),
+      viewAll: { label: L("All courses →", "Բոլոր դասընթացները →"), action: "link", href: "/courses" },
+      bgColor: "#F2F2F2",
     },
   },
   {
@@ -36,12 +81,36 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
     type: "stats",
     visible: true,
     data: {
-      bgColor: "#2085C7",
+      bgColor: "#7000E3",
       items: [
-        { number: { en: "10+", hy: "10+" }, label: { en: "Years of experience", hy: "Տարիների փորձ" } },
-        { number: { en: "60K", hy: "60K" }, label: { en: "Students reached", hy: "Հասած աշակերտներ" } },
-        { number: { en: "410", hy: "410" }, label: { en: "Schools across Armenia", hy: "Դպրոցներ Հայաստանում" } },
-        { number: { en: "10", hy: "10" }, label: { en: "Regions covered", hy: "Ծածկված մարզեր" } },
+        { number: L("60,000+", "60,000+"), label: L("Students reached every year", "աշակերտ՝ ամեն տարի") },
+        { number: L("550+", "550+"), label: L("Alumni transforming classrooms", "շրջանավարտ, որոնք փոխում են դասարանները") },
+        { number: L("20%", "20%"), label: L("Of Armenia's regional schools partnered", "Հայաստանի մարզային դպրոցների՝ գործընկեր") },
+        { number: L("10+", "10+"), label: L("Years of impact", "տարվա ազդեցություն") },
+      ],
+    },
+  },
+  {
+    id: "home-steps",
+    type: "steps",
+    visible: true,
+    data: {
+      title: L("How it works", "Ինչպես է աշխատում"),
+      subtitle: L("From first click to certificate in three steps.", "Առաջին քայլից մինչև հավաստագիր՝ երեք քայլով։"),
+      bgColor: "#272626",
+      items: [
+        {
+          title: L("Choose your course", "Ընտրեք դասընթացը"),
+          desc: L("Browse the catalog and preview every module before you commit.", "Ծանոթացեք կատալոգին և դիտեք յուրաքանչյուր մոդուլ՝ նախքան որոշում կայացնելը։"),
+        },
+        {
+          title: L("Create your account", "Ստեղծեք հաշիվ"),
+          desc: L("Sign up in seconds with email or Google and secure your seat.", "Գրանցվեք վայրկյանների ընթացքում՝ էլ. փոստով կամ Google-ով, և ամրագրեք ձեր տեղը։"),
+        },
+        {
+          title: L("Learn & get certified", "Սովորեք և ստացեք հավաստագիր"),
+          desc: L("Learn with your AI tutor, submit assignments, get feedback and earn your certificate.", "Սովորեք AI ուսուցչի հետ, հանձնեք առաջադրանքներ, ստացեք արձագանք և վաստակեք ձեր հավաստագիրը։"),
+        },
       ],
     },
   },
@@ -50,19 +119,16 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
     type: "features",
     visible: true,
     data: {
-      title: { en: "EVERYTHING YOU NEED TO TEACH", hy: "ԱՅՆ ԱՄԵՆԸ, ԻՆՉ ԱՆՀՐԱԺԵՇՏ Է ԴԱՍԱՎԱՆԴԵԼՈՒ" },
-      subtitle: {
-        en: "Built for educators who want to focus on teaching, not technology.",
-        hy: "Կառուցված է մանկավարժների համար, ովքեր ուզում են կենտրոնանալ դասավանդման, ոչ թե տեխնոլոգիայի վրա։",
-      },
-      bgColor: "#E8E7E5",
+      title: L("Everything you need to grow", "Այն ամենը, ինչ պետք է աճելու համար"),
+      subtitle: L("A learning experience designed by educators, powered by AI.", "Ուսուցման փորձ՝ ստեղծված մանկավարժների կողմից, AI-ի աջակցությամբ։"),
+      bgColor: "#FFFFFF",
       cards: [
-        { icon: "✦", color: "#EC5328", title: { en: "AI Course Builder", hy: "AI Դասընթացի Ստեղծող" }, desc: { en: "Paste your materials and AI generates a full course — lessons, summaries, and quizzes — in seconds.", hy: "Տեղադրեք ձեր նյութերը, և AI-ը վայրկյանների ընթացքում կստեղծի լիարժեք դասընթաց՝ դասեր, ամփոփումներ և թեստեր:" } },
-        { icon: "🎓", color: "#2085C7", title: { en: "Rich Lesson Editor", hy: "Հարուստ Դասի Խմբագրիչ" }, desc: { en: "Create beautiful lessons with text, video, images, and file attachments. No coding needed.", hy: "Ստեղծեք գեղեցիկ դասեր տեքստով, տեսանյութով, նկարներով և ֆայլերի կցումներով: Ծրագրավորում չի պահանջվում:" } },
-        { icon: "💬", color: "#EC5328", title: { en: "AI Tutor per Lesson", hy: "AI Դաստիարակ Յուրաքանչյուր Դասի Համար" }, desc: { en: "Every lesson has a built-in AI coach that answers questions, explains concepts, and quizzes learners.", hy: "Յուրաքանչյուր դաս ունի ներկառուցված AI դաստիարակ, որ պատասխանում է հարցերին, բացատրում է հասկացությունները և թեստեր անցկացնում:" } },
-        { icon: "📝", color: "#2085C7", title: { en: "Assignments & AI Evaluation", hy: "Առաջադրանքներ և AI Գնահատում" }, desc: { en: "Set rubric-based assignments. AI evaluates submissions instantly. You review before releasing feedback.", hy: "Սահմանեք ռուբրիկ-հիմք առաջադրանքներ: AI-ը անմիջապես գնահատում է ներկայացումները: Դուք ստուգեք մինչև արձագանքն ուղարկելը:" } },
-        { icon: "📊", color: "#EC5328", title: { en: "Progress Tracking", hy: "Առաջընթացի Հետևում" }, desc: { en: "Track every learner's progress across courses, lessons, quizzes, and assignments in one dashboard.", hy: "Հետևեք յուրաքանչյուր սովորողի առաջընթացը դասընթացների, դասերի, թեստերի և առաջադրանքների գծով՝ մեկ վահանակում:" } },
-        { icon: "📱", color: "#2085C7", title: { en: "Mobile Friendly", hy: "Հարմար Շարժական Սարքերի Համար" }, desc: { en: "Works beautifully on phones, tablets, and computers. Learners can study anywhere, anytime.", hy: "Հիանալի աշխատում է հեռախոսներում, պլանշետներում և համակարգիչներում: Սովորողները կարող են սովորել ցանկացած վայրից, ցանկացած ժամանակ:" } },
+        { icon: "AI", color: "#7000E3", title: L("An AI tutor in every lesson", "AI ուսուցիչ յուրաքանչյուր դասում"), desc: L("Ask anything, anytime. Your tutor explains, quizzes and coaches you through every concept.", "Հարցրեք ցանկացած բան, ցանկացած պահի։ Ձեր ուսուցիչը բացատրում է, ստուգում և ուղեկցում յուրաքանչյուր թեմայում։") },
+        { icon: "✓", color: "#EF5F10", title: L("Real feedback on your work", "Իրական արձագանք ձեր աշխատանքին"), desc: L("Submit assignments and get rubric-based feedback, reviewed by experts.", "Հանձնեք առաջադրանքներ և ստացեք չափանիշների վրա հիմնված, փորձագետների կողմից ստուգված արձագանք։") },
+        { icon: "★", color: "#7000E3", title: L("Certificates", "Հավաստագրեր"), desc: L("Finish a course and earn a certificate you can share.", "Ավարտեք դասընթացը և ստացեք հավաստագիր, որով կարող եք կիսվել։") },
+        { icon: "↗", color: "#EF5F10", title: L("Track your progress", "Հետևեք ձեր առաջընթացին"), desc: L("See exactly where you are across lessons, quizzes and assignments.", "Տեսեք ձեր առաջընթացը դասերում, թեստերում և առաջադրանքներում։") },
+        { icon: "◎", color: "#7000E3", title: L("Learn anywhere", "Սովորեք ամենուր"), desc: L("Phone, tablet or laptop — your progress follows you.", "Հեռախոս, պլանշետ թե համակարգիչ՝ ձեր առաջընթացը միշտ ձեզ հետ է։") },
+        { icon: "◆", color: "#EF5F10", title: L("Built in Armenia", "Ստեղծված Հայաստանում"), desc: L("Grounded in 10+ years of work in Armenian classrooms — in Armenian and English.", "Հիմնված Հայաստանի դպրոցներում 10+ տարվա աշխատանքի վրա՝ հայերեն և անգլերեն։") },
       ],
     },
   },
@@ -71,13 +137,13 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
     type: "cta",
     visible: true,
     data: {
-      title: { en: "Ready to transform learning?", hy: "Պատրա՞ստ եք փոխել ուսուցումը" },
-      desc: {
-        en: "Join educators across Armenia who are using Dasavandir to create better learning experiences.",
-        hy: "Միացեք Հայաստանի մանկավարժներին, ովքեր Dasavandir-ն օգտագործում են ավելի լավ ուսուցողական փորձ ստեղծելու համար:",
-      },
-      button: { label: { en: "Create free account →", hy: "Ստեղծել անվճար հաշիվ →" }, action: "signup", href: "" },
-      bgColor: "#EC5328",
+      title: L("Your next chapter starts here.", "Ձեր հաջորդ գլուխը սկսվում է այստեղ։"),
+      desc: L(
+        "Join educators and learners across Armenia who are growing with Dasavandir.",
+        "Միացեք Հայաստանի մանկավարժներին և սովորողներին, ովքեր աճում են Dasavandir-ի հետ։",
+      ),
+      button: { label: L("Get started free →", "Սկսել անվճար →"), action: "signup", href: "" },
+      bgColor: "#7000E3",
     },
   },
 ];
