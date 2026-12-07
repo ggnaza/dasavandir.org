@@ -72,8 +72,8 @@ export function EnrollButton({ courseId, isPaid }: { courseId: string; isPaid: b
       <button
         onClick={handleEnroll}
         disabled={loading}
-        className="inline-block text-white px-8 py-3 rounded-xl font-semibold text-sm disabled:opacity-60 w-full"
-        style={{ backgroundColor: "#EC5328" }}
+        className="inline-block w-full rounded-full px-8 py-4 text-sm font-black uppercase tracking-wider text-white transition-colors hover:bg-[#EF5F10] disabled:opacity-60"
+        style={{ backgroundColor: "#7000E3" }}
       >
         {loading ? "Enrolling…" : isPaid ? "Enroll now →" : "Enroll for free →"}
       </button>

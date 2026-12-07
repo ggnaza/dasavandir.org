@@ -51,12 +51,16 @@ export const heroData = z.object({
   desc: localized,
   primary: button,
   secondary: button,
-  bgColor: hexColor.default("#323131"),
-  accentColor: hexColor.default("#EC5328"),
+  bgColor: hexColor.default("#272626"),
+  accentColor: hexColor.default("#7000E3"),
+  /** Small floating badge next to the hero images (optional). */
+  badge: localized.default({ en: "", hy: "" }),
+  /** Up to 3 photos, shown B&W in the AEI circle / rounded-square / hexagon crops. */
+  images: z.array(z.string().url().or(z.literal(""))).max(3).default([]),
 });
 
 export const statsData = z.object({
-  bgColor: hexColor.default("#2085C7"),
+  bgColor: hexColor.default("#7000E3"),
   items: z
     .array(z.object({ number: localized, label: localized }))
     .max(8),
@@ -65,14 +69,14 @@ export const statsData = z.object({
 export const featuresData = z.object({
   title: localized,
   subtitle: localized,
-  bgColor: hexColor.default("#E8E7E5"),
+  bgColor: hexColor.default("#F2F2F2"),
   cards: z
     .array(
       z.object({
         icon: z.string().max(8),
         title: localized,
         desc: localized,
-        color: hexColor.default("#EC5328"),
+        color: hexColor.default("#7000E3"),
       }),
     )
     .max(12),
@@ -82,7 +86,7 @@ export const ctaData = z.object({
   title: localized,
   desc: localized,
   button: button,
-  bgColor: hexColor.default("#EC5328"),
+  bgColor: hexColor.default("#7000E3"),
 });
 
 /** Rich text authored per-language in TipTap; stored as sanitised HTML strings. */
@@ -98,6 +102,36 @@ export const imageData = z.object({
   width: z.enum(["full", "contained"]).default("contained"),
 });
 
+/** A scrolling ticker band of short phrases. */
+export const marqueeData = z.object({
+  items: z.array(localized).max(12),
+  bgColor: hexColor.default("#EF5F10"),
+  textColor: hexColor.default("#272626"),
+});
+
+/**
+ * Featured-courses showcase. `courseIds` is the admin's hand-picked, ordered list;
+ * when empty, the newest published public/paid courses are shown (up to `limit`).
+ * Clicking a card opens the course preview page (/courses/{id}) → sign-up → checkout.
+ */
+export const coursesData = z.object({
+  title: localized,
+  subtitle: localized,
+  courseIds: z.array(z.string().uuid()).max(12).default([]),
+  limit: z.number().int().min(1).max(12).default(6),
+  cardCta: localized.default({ en: "View course", hy: "Դիտել դասընթացը" }),
+  viewAll: button,
+  bgColor: hexColor.default("#F2F2F2"),
+});
+
+/** Numbered "how it works" steps. */
+export const stepsData = z.object({
+  title: localized,
+  subtitle: localized,
+  bgColor: hexColor.default("#272626"),
+  items: z.array(z.object({ title: localized, desc: localized })).max(6),
+});
+
 // ── Block union ─────────────────────────────────────────────────────────────
 
 const blockBase = { id: z.string().min(1), visible: z.boolean().default(true) };
@@ -109,6 +143,9 @@ export const block = z.discriminatedUnion("type", [
   z.object({ ...blockBase, type: z.literal("cta"), data: ctaData }),
   z.object({ ...blockBase, type: z.literal("richtext"), data: richtextData }),
   z.object({ ...blockBase, type: z.literal("image"), data: imageData }),
+  z.object({ ...blockBase, type: z.literal("marquee"), data: marqueeData }),
+  z.object({ ...blockBase, type: z.literal("courses"), data: coursesData }),
+  z.object({ ...blockBase, type: z.literal("steps"), data: stepsData }),
 ]);
 export type Block = z.infer<typeof block>;
 export type BlockType = Block["type"];
@@ -119,6 +156,9 @@ export const blockList = z.array(block);
 
 export const BLOCK_CATALOG: { type: BlockType; label: string; icon: string; hint: string }[] = [
   { type: "hero", label: "Hero", icon: "🎯", hint: "Big headline, subtext, and call-to-action buttons." },
+  { type: "courses", label: "Featured courses", icon: "🛒", hint: "Course cards visitors click to preview, sign up and buy. You pick which courses." },
+  { type: "steps", label: "How it works", icon: "🔢", hint: "Numbered steps (e.g. choose → sign up → learn)." },
+  { type: "marquee", label: "Scrolling ticker", icon: "〰️", hint: "A moving band of short phrases." },
   { type: "stats", label: "Stats bar", icon: "📊", hint: "A row of numbers with labels." },
   { type: "features", label: "Features grid", icon: "✦", hint: "A grid of feature cards with icons." },
   { type: "richtext", label: "Rich text", icon: "📝", hint: "Free-form formatted text (headings, lists, links)." },
@@ -140,21 +180,35 @@ export function newBlock(type: BlockType, id: string): Block {
           tag: { ...empty }, title: { ...empty }, titleAccent: { ...empty }, desc: { ...empty },
           primary: { label: { en: "Get started", hy: "Սկսել" }, action: "signup", href: "" },
           secondary: { label: { en: "Sign in", hy: "Մուտք" }, action: "login", href: "" },
-          bgColor: "#323131", accentColor: "#EC5328",
+          bgColor: "#272626", accentColor: "#7000E3", badge: { ...empty }, images: [],
         },
       };
     case "stats":
-      return { id, type, visible: true, data: { bgColor: "#2085C7", items: [{ number: { ...empty }, label: { ...empty } }] } };
+      return { id, type, visible: true, data: { bgColor: "#7000E3", items: [{ number: { ...empty }, label: { ...empty } }] } };
     case "features":
       return {
         id, type, visible: true,
-        data: { title: { ...empty }, subtitle: { ...empty }, bgColor: "#E8E7E5", cards: [{ icon: "✦", title: { ...empty }, desc: { ...empty }, color: "#EC5328" }] },
+        data: { title: { ...empty }, subtitle: { ...empty }, bgColor: "#F2F2F2", cards: [{ icon: "✦", title: { ...empty }, desc: { ...empty }, color: "#7000E3" }] },
       };
     case "cta":
-      return { id, type, visible: true, data: { title: { ...empty }, desc: { ...empty }, button: { label: { en: "Get started", hy: "Սկսել" }, action: "signup", href: "" }, bgColor: "#EC5328" } };
+      return { id, type, visible: true, data: { title: { ...empty }, desc: { ...empty }, button: { label: { en: "Get started", hy: "Սկսել" }, action: "signup", href: "" }, bgColor: "#7000E3" } };
     case "richtext":
       return { id, type, visible: true, data: { html: { ...empty }, bgColor: "#FFFFFF" } };
     case "image":
       return { id, type, visible: true, data: { src: "", alt: { ...empty }, caption: { ...empty }, width: "contained" } };
+    case "marquee":
+      return { id, type, visible: true, data: { items: [{ ...empty }], bgColor: "#EF5F10", textColor: "#272626" } };
+    case "courses":
+      return {
+        id, type, visible: true,
+        data: {
+          title: { en: "Featured courses", hy: "Առաջարկվող դասընթացներ" }, subtitle: { ...empty },
+          courseIds: [], limit: 6, cardCta: { en: "View course", hy: "Դիտել դասընթացը" },
+          viewAll: { label: { en: "All courses →", hy: "Բոլոր դասընթացները →" }, action: "link", href: "/courses" },
+          bgColor: "#F2F2F2",
+        },
+      };
+    case "steps":
+      return { id, type, visible: true, data: { title: { ...empty }, subtitle: { ...empty }, bgColor: "#272626", items: [{ title: { ...empty }, desc: { ...empty } }] } };
   }
 }
