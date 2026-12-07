@@ -360,6 +360,22 @@ function StatsBlock({ data, ctx }: { data: Extract<Block, { type: "stats" }>["da
   return (
     <section ref={ref} className="relative overflow-hidden py-20 sm:py-24" style={{ backgroundColor: bg }}>
       <AeiPattern color={dark ? "#FFFFFF" : AEI.ink} opacity={0.07} id="stats-pattern" />
+      {(t(data.title, ctx.lang) || t(data.desc, ctx.lang)) && (
+        <div className="relative mx-auto mb-16 flex max-w-7xl flex-col gap-8 px-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="aei-reveal max-w-3xl">
+            <AeiMark className="mb-5 h-6 w-auto" color={dark ? "#FFFFFF" : AEI.purple} strokeWidth={9} />
+            {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
+            {t(data.desc, ctx.lang) && <p className={`mt-5 text-lg leading-relaxed ${dark ? "text-white/80" : "text-[#272626]/70"}`}>{t(data.desc, ctx.lang)}</p>}
+          </div>
+          {data.button && (
+            <BlockButtonEl
+              btn={data.button}
+              ctx={ctx}
+              className={`aei-reveal inline-flex shrink-0 items-center rounded-full border-2 px-7 py-3 text-sm font-black uppercase tracking-wider transition-colors duration-300 ${dark ? "border-white text-white hover:bg-white hover:text-[#7000E3]" : "border-[#272626] text-[#272626] hover:bg-[#272626] hover:text-white"}`}
+            />
+          )}
+        </div>
+      )}
       <div className={`relative mx-auto grid max-w-7xl grid-cols-2 gap-y-12 px-6 ${STAT_COLS[Math.min(Math.max(data.items.length, 2), 4)]}`}>
         {data.items.map((s, i) => (
           <div key={i} className={`aei-reveal px-4 sm:px-8 ${i > 0 ? "lg:border-l" : ""} ${dark ? "border-white/20" : "border-[#272626]/15"}`} style={{ transitionDelay: `${i * 90}ms` }}>
@@ -452,6 +468,95 @@ function FeaturesBlock({ data, ctx }: { data: Extract<Block, { type: "features" 
   );
 }
 
+// ── About ─────────────────────────────────────────────────────────────────────
+
+function AboutBlock({ data, ctx }: { data: Extract<Block, { type: "about" }>["data"]; ctx: Ctx }) {
+  const ref = useReveal<HTMLElement>();
+  const bg = c(data.bgColor);
+  const dark = isDark(bg);
+  const fg = dark ? "text-white" : "text-[#272626]";
+  const muted = dark ? "text-white/65" : "text-[#272626]/65";
+  return (
+    <section ref={ref} className="relative overflow-hidden py-24 sm:py-32" style={{ backgroundColor: bg }}>
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div>
+          {t(data.eyebrow, ctx.lang) && (
+            <p className="aei-reveal mb-5 inline-flex items-center gap-3 text-xs font-black uppercase tracking-[0.25em]" style={{ color: AEI.orange }}>
+              <span className="h-px w-10" style={{ backgroundColor: AEI.orange }} />
+              {t(data.eyebrow, ctx.lang)}
+            </p>
+          )}
+          <h2 className={`aei-reveal font-display uppercase ${ctx.lang === "hy" ? "text-[clamp(2.4rem,4.6vw,4.25rem)] leading-[1.02]" : "text-[clamp(3rem,6.4vw,6rem)] leading-[0.9]"} ${fg}`}>
+            {t(data.title, ctx.lang)}
+            {t(data.titleAccent, ctx.lang) && <span className="block" style={{ color: AEI.purple }}>{t(data.titleAccent, ctx.lang)}</span>}
+          </h2>
+          {t(data.desc, ctx.lang) && <p className={`aei-reveal mt-7 max-w-2xl text-lg leading-relaxed ${muted}`} style={{ transitionDelay: "100ms" }}>{t(data.desc, ctx.lang)}</p>}
+        </div>
+        <div className="aei-reveal relative mx-auto w-full max-w-md" style={{ transitionDelay: "150ms" }}>
+          <AeiShape kind="hex" className="aei-spin absolute -inset-8 h-[calc(100%+4rem)] w-[calc(100%+4rem)] opacity-20" color={AEI.orange} strokeWidth={1.5} />
+          <div className="rounded-[26%] p-2" style={{ border: `3px solid ${AEI.orange}` }}>
+            <ShapePhoto src={data.image} shape="square" tint={AEI.purple} className="aspect-square w-full" />
+          </div>
+        </div>
+      </div>
+      {data.pillars.length > 0 && (
+        <div className={`mx-auto mt-20 grid max-w-7xl gap-px overflow-hidden px-6 sm:grid-cols-2 ${data.pillars.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+          {data.pillars.map((p, i) => {
+            const accent = i % 2 === 0 ? AEI.purple : AEI.orange;
+            return (
+              <div key={i} className={`aei-reveal group relative border-t-2 pr-6 pt-8 pb-4 transition-colors`} style={{ borderColor: accent, transitionDelay: `${i * 90}ms` }}>
+                <div className="mb-5 flex items-center gap-3">
+                  <AeiShape kind={SHAPES[i % 3]} className="h-9 w-9 transition-transform duration-700 group-hover:rotate-45" color={accent} strokeWidth={3} />
+                  <span className="font-display text-xl leading-none" style={{ color: accent }}>{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <h3 className={`font-display text-4xl uppercase leading-none ${fg}`}>{t(p.title, ctx.lang)}</h3>
+                <p className={`mt-3 text-sm leading-relaxed ${muted}`}>{t(p.desc, ctx.lang)}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ── People ("Our educators") ──────────────────────────────────────────────────
+
+function PeopleBlock({ data, ctx }: { data: Extract<Block, { type: "people" }>["data"]; ctx: Ctx }) {
+  const ref = useReveal<HTMLElement>();
+  const bg = c(data.bgColor);
+  const dark = isDark(bg);
+  if (data.people.length === 0 && !ctx.editing) return null;
+  return (
+    <section ref={ref} className="relative overflow-hidden py-24 sm:py-32" style={{ backgroundColor: bg }}>
+      <div className="mx-auto max-w-7xl px-6">
+        <div className="aei-reveal mb-16 max-w-3xl">
+          <AeiMark className="mb-5 h-6 w-auto" color={AEI.orange} strokeWidth={9} />
+          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
+          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{t(data.subtitle, ctx.lang)}</p>}
+        </div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
+          {data.people.map((p, i) => {
+            const shape = SHAPES[i % 3];
+            const tint = i % 2 === 0 ? AEI.purple : AEI.orange;
+            return (
+              <div key={i} className="aei-reveal group text-center" style={{ transitionDelay: `${(i % 4) * 90}ms` }}>
+                <div className="relative mx-auto w-full max-w-[240px]">
+                  <AeiShape kind={shape} className="absolute -inset-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] opacity-0 transition-all duration-700 group-hover:rotate-6 group-hover:opacity-100" color={tint} strokeWidth={2} />
+                  <ShapePhoto src={p.photo} shape={shape} tint={tint} className="aspect-square w-full" />
+                </div>
+                <h3 className={`mt-6 text-lg font-black leading-tight ${dark ? "text-white" : "text-[#272626]"}`}>{t(p.name, ctx.lang)}</h3>
+                {t(p.role, ctx.lang) && <p className="mt-1 text-xs font-bold uppercase tracking-[0.15em]" style={{ color: tint }}>{t(p.role, ctx.lang)}</p>}
+                {t(p.bio, ctx.lang) && <p className={`mx-auto mt-3 max-w-[16rem] text-sm leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{t(p.bio, ctx.lang)}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── Call to action ────────────────────────────────────────────────────────────
 
 function CtaBlock({ data, ctx }: { data: Extract<Block, { type: "cta" }>["data"]; ctx: Ctx }) {
@@ -524,6 +629,8 @@ export function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
     case "marquee": return <MarqueeBlock data={block.data} ctx={ctx} />;
     case "courses": return <CoursesBlock data={block.data} ctx={ctx} />;
     case "steps": return <StepsBlock data={block.data} ctx={ctx} />;
+    case "about": return <AboutBlock data={block.data} ctx={ctx} />;
+    case "people": return <PeopleBlock data={block.data} ctx={ctx} />;
   }
 }
 

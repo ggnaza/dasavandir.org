@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { MenuItem, MenuLocation } from "@/lib/landing/defaults";
+import { DEFAULT_MENU, type MenuItem, type MenuLocation } from "@/lib/landing/defaults";
 
 function uid() { return `m-${Date.now()}-${Math.round(Math.random() * 1e6).toString(36)}`; }
 
@@ -37,6 +37,16 @@ export function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
     setSaved(false);
   };
 
+  /** Replace the top navigation with the AEI homepage section links (About · Educators · AEI · Courses). */
+  const useAeiMenu = () => {
+    if (!window.confirm("Replace the top navigation links with: About · Our educators · AEI at a glance · Courses? Footer links stay. Click “Save links” to apply.")) return;
+    setItems((xs) => [
+      ...DEFAULT_MENU.filter((m) => m.location === "nav").map((m) => ({ ...m, id: uid() })),
+      ...xs.filter((x) => x.location === "footer"),
+    ]);
+    setSaved(false);
+  };
+
   async function save() {
     setSaving(true); setError(""); setSaved(false);
     try {
@@ -66,7 +76,10 @@ export function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
           <h2 className="text-base font-semibold">Navigation &amp; footer links</h2>
           <p className="text-sm text-gray-500">Links shown in the public site header and footer. Sign-in / Get-started buttons are always shown.</p>
         </div>
+        <div className="flex gap-2">
+        <button onClick={useAeiMenu} className="rounded-lg border border-[#7000E3]/30 px-3 py-2 text-sm font-medium text-[#7000E3] hover:bg-[#7000E3]/5">Use AEI section menu</button>
         <button onClick={() => void save()} disabled={saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">{saving ? "Saving…" : "Save links"}</button>
+        </div>
       </div>
       {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
       {saved && <p className="mb-2 text-sm text-green-600">Saved.</p>}
@@ -84,7 +97,7 @@ export function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
                       <input className={input} placeholder="Label (EN)" value={m.label.en} onChange={(e) => patch(m.id, { label: { ...m.label, en: e.target.value } })} />
                       <input className={input} placeholder="Label (ՀՅ)" value={m.label.hy} onChange={(e) => patch(m.id, { label: { ...m.label, hy: e.target.value } })} />
                     </div>
-                    <input className={input} placeholder="/courses or https://…" value={m.href} onChange={(e) => patch(m.id, { href: e.target.value })} />
+                    <input className={input} placeholder="/#about, /courses or https://…" value={m.href} onChange={(e) => patch(m.id, { href: e.target.value })} />
                     <div className="flex items-center gap-2 text-xs text-gray-500">
                       <label className="flex items-center gap-1"><input type="checkbox" checked={m.visible} onChange={(e) => patch(m.id, { visible: e.target.checked })} /> Visible</label>
                       <span className="flex-1" />
