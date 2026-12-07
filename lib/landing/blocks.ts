@@ -60,6 +60,10 @@ export const heroData = z.object({
 });
 
 export const statsData = z.object({
+  /** Optional heading + intro + link shown above the numbers (e.g. "AEI at a glance"). */
+  title: localized.default({ en: "", hy: "" }),
+  desc: localized.default({ en: "", hy: "" }),
+  button: button.default({ label: { en: "", hy: "" }, action: "link", href: "" }),
   bgColor: hexColor.default("#7000E3"),
   items: z
     .array(z.object({ number: localized, label: localized }))
@@ -132,9 +136,38 @@ export const stepsData = z.object({
   items: z.array(z.object({ title: localized, desc: localized })).max(6),
 });
 
+/** "About" section: a positioning statement, pillars and one photo. */
+export const aboutData = z.object({
+  eyebrow: localized,
+  title: localized,
+  titleAccent: localized,
+  desc: localized,
+  image: z.string().url().or(z.literal("")).default(""),
+  pillars: z.array(z.object({ title: localized, desc: localized })).max(6),
+  bgColor: hexColor.default("#FFFFFF"),
+});
+
+/** People grid ("Our educators"): photo, name, role, optional short bio. */
+export const peopleData = z.object({
+  title: localized,
+  subtitle: localized,
+  bgColor: hexColor.default("#F2F2F2"),
+  people: z
+    .array(z.object({ name: localized, role: localized, bio: localized.default({ en: "", hy: "" }), photo: z.string().url().or(z.literal("")).default("") }))
+    .max(24),
+});
+
 // ── Block union ─────────────────────────────────────────────────────────────
 
-const blockBase = { id: z.string().min(1), visible: z.boolean().default(true) };
+/**
+ * `anchor` names the section so a menu link can scroll to it: anchor "about" ↔ link "/#about".
+ * Lowercase letters, digits and dashes only (it becomes an HTML id).
+ */
+const blockBase = {
+  id: z.string().min(1),
+  visible: z.boolean().default(true),
+  anchor: z.string().regex(/^[a-z0-9-]*$/, "Use lowercase letters, digits and dashes").max(40).optional(),
+};
 
 export const block = z.discriminatedUnion("type", [
   z.object({ ...blockBase, type: z.literal("hero"), data: heroData }),
@@ -146,6 +179,8 @@ export const block = z.discriminatedUnion("type", [
   z.object({ ...blockBase, type: z.literal("marquee"), data: marqueeData }),
   z.object({ ...blockBase, type: z.literal("courses"), data: coursesData }),
   z.object({ ...blockBase, type: z.literal("steps"), data: stepsData }),
+  z.object({ ...blockBase, type: z.literal("about"), data: aboutData }),
+  z.object({ ...blockBase, type: z.literal("people"), data: peopleData }),
 ]);
 export type Block = z.infer<typeof block>;
 export type BlockType = Block["type"];
@@ -156,6 +191,8 @@ export const blockList = z.array(block);
 
 export const BLOCK_CATALOG: { type: BlockType; label: string; icon: string; hint: string }[] = [
   { type: "hero", label: "Hero", icon: "🎯", hint: "Big headline, subtext, and call-to-action buttons." },
+  { type: "about", label: "About", icon: "💡", hint: "Positioning statement, pillars and a photo." },
+  { type: "people", label: "People / educators", icon: "👩‍🏫", hint: "Photos, names and roles (e.g. Our educators)." },
   { type: "courses", label: "Featured courses", icon: "🛒", hint: "Course cards visitors click to preview, sign up and buy. You pick which courses." },
   { type: "steps", label: "How it works", icon: "🔢", hint: "Numbered steps (e.g. choose → sign up → learn)." },
   { type: "marquee", label: "Scrolling ticker", icon: "〰️", hint: "A moving band of short phrases." },
@@ -184,7 +221,7 @@ export function newBlock(type: BlockType, id: string): Block {
         },
       };
     case "stats":
-      return { id, type, visible: true, data: { bgColor: "#7000E3", items: [{ number: { ...empty }, label: { ...empty } }] } };
+      return { id, type, visible: true, data: { title: { ...empty }, desc: { ...empty }, button: { label: { ...empty }, action: "link", href: "" }, bgColor: "#7000E3", items: [{ number: { ...empty }, label: { ...empty } }] } };
     case "features":
       return {
         id, type, visible: true,
@@ -208,6 +245,10 @@ export function newBlock(type: BlockType, id: string): Block {
           bgColor: "#F2F2F2",
         },
       };
+    case "about":
+      return { id, type, visible: true, data: { eyebrow: { ...empty }, title: { ...empty }, titleAccent: { ...empty }, desc: { ...empty }, image: "", pillars: [{ title: { ...empty }, desc: { ...empty } }], bgColor: "#FFFFFF" } };
+    case "people":
+      return { id, type, visible: true, data: { title: { ...empty }, subtitle: { ...empty }, bgColor: "#F2F2F2", people: [{ name: { ...empty }, role: { ...empty }, bio: { ...empty }, photo: "" }] } };
     case "steps":
       return { id, type, visible: true, data: { title: { ...empty }, subtitle: { ...empty }, bgColor: "#272626", items: [{ title: { ...empty }, desc: { ...empty } }] } };
   }
