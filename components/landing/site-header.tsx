@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/language-toggle";
-import { AeiLockup, AeiPattern, DasavandirLogo, AEI } from "./brand";
+import { AeiLockup, AeiPattern, DasavandirLogo, DasavandirWordmark, AEI } from "./brand";
 
 /** AEI-branded header for the public course pages (catalog + course preview). */
 export function SiteHeader({ lang, children }: { lang: Lang; children?: React.ReactNode }) {
@@ -34,7 +34,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
     <footer className="relative overflow-hidden" style={{ backgroundColor: AEI.ink }}>
       <AeiPattern color="#FFFFFF" opacity={0.04} id="site-footer-pattern" />
       <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 py-12 sm:flex-row">
-        <p className="font-display text-4xl leading-none text-white">DASAVANDIR<span style={{ color: AEI.orange }}>.ORG</span></p>
+        <p><DasavandirWordmark className="text-4xl" /></p>
         <AeiLockup color="#FFFFFF" />
         <p className="text-xs text-white/40">© {new Date().getFullYear()} {ORG[lang]}</p>
       </div>

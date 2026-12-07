@@ -9,7 +9,7 @@ import type { Block } from "@/lib/landing/blocks";
 import type { MenuItem } from "@/lib/landing/defaults";
 import type { CoursePreview } from "@/lib/landing/course-preview";
 import { BlockView, type AuthTab } from "./block-views";
-import { AEI, AeiLockup, AeiPattern, DasavandirLogo } from "./brand";
+import { AEI, AeiLockup, AeiPattern, DasavandirLogo, DasavandirWordmark } from "./brand";
 
 interface Props {
   blocks: Block[];
@@ -174,9 +174,7 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
         <div className="relative mx-auto max-w-7xl px-6 pb-10 pt-20">
           <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-[1.4fr_1fr]">
             <div>
-              <p className="font-display text-[clamp(3rem,8vw,6.5rem)] leading-[0.85] text-white">
-                DASAVANDIR<span style={{ color: AEI.orange }}>.ORG</span>
-              </p>
+              <p><DasavandirWordmark className="text-[clamp(3.5rem,9vw,7.5rem)]" /></p>
               <p className="mt-5 max-w-md text-sm leading-relaxed text-white/55">{FOOT.tagline[lang]}</p>
             </div>
             <div className="flex flex-col items-start justify-between gap-8 md:items-end">

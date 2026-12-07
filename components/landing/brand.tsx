@@ -47,16 +47,40 @@ export const SHAPE_CROP: Record<(typeof SHAPES)[number], React.CSSProperties> = 
   hex: { clipPath: "polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)" },
 };
 
+/**
+ * The Dasavandir wordmark: "Դasavandir" with the Armenian Դ in Vivid Orange.
+ * The orange Դ on its own (<DasavandirMark />) is the standalone logo / app icon.
+ */
+export function DasavandirWordmark({ color = "#FFFFFF", showOrg = true, className = "" }: { color?: string; showOrg?: boolean; className?: string }) {
+  return (
+    <span className={`font-body font-black leading-none tracking-tight ${className}`} style={{ color }}>
+      <span style={{ color: AEI.orange }}>Դ</span>asavandir
+      {showOrg && <span className="text-[0.45em] font-bold tracking-normal opacity-50">.org</span>}
+    </span>
+  );
+}
+
+/** Standalone mark: the orange Դ (optionally on a charcoal tile). */
+export function DasavandirMark({ size = 40, tile = true }: { size?: number; tile?: boolean }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center justify-center font-body font-black leading-none"
+      style={{ width: size, height: size, fontSize: size * 0.72, color: AEI.orange, backgroundColor: tile ? AEI.ink : "transparent", borderRadius: size * 0.22 }}
+      aria-hidden="true"
+    >
+      Դ
+    </span>
+  );
+}
+
 const POWERED: Record<Lang, string> = { en: "powered by", hy: "ստեղծել է" };
 
-/** "DASAVANDIR.org" wordmark with a compact "powered by AEI" lock-up. */
+/** Header logo: Դasavandir wordmark with a compact "powered by AEI" lock-up. */
 export function DasavandirLogo({ lang, dark = true, compact = false }: { lang: Lang; dark?: boolean; compact?: boolean }) {
   const fg = dark ? "#FFFFFF" : AEI.ink;
   return (
     <Link href="/" className="group flex items-center gap-3" aria-label="Dasavandir.org — powered by Armenia Education Initiative">
-      <span className="font-display text-[1.9rem] leading-none tracking-wide" style={{ color: fg }}>
-        DASAVANDIR<span style={{ color: AEI.orange }}>.ORG</span>
-      </span>
+      <DasavandirWordmark color={fg} className="text-[1.7rem]" />
       {!compact && (
         <span className="hidden items-center gap-2 whitespace-nowrap border-l pl-3 xl:flex" style={{ borderColor: dark ? "rgba(255,255,255,.2)" : "rgba(39,38,38,.15)" }}>
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: dark ? "rgba(255,255,255,.55)" : "rgba(39,38,38,.55)" }}>{POWERED[lang]}</span>
