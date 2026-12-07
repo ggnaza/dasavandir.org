@@ -27,14 +27,14 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
     type: "hero",
     visible: true,
     data: {
-      tag: L("Dasavandir.org · powered by AEI", "Dasavandir.org · AEI"),
+      tag: L("Armenia's all-in-one learning & assessment platform", "Հայաստանի համապարփակ ուսումնառության և գնահատման հարթակ"),
       title: L("Learn boldly.", "Սովորիր համարձակ։"),
       titleAccent: L("Teach brilliantly.", "Դասավանդիր փայլուն։"),
       desc: L(
-        "Courses built on a decade of transforming classrooms across Armenia — with an AI tutor in every lesson, real feedback on your work, and certificates that matter.",
-        "Դասընթացներ՝ ստեղծված Հայաստանի դասարանները փոխակերպելու տասնամյա փորձի հիման վրա՝ յուրաքանչյուր դասում AI ուսուցչով, ձեր աշխատանքի իրական գնահատմամբ և արժեքավոր հավաստագրերով։",
+        "Learn, get assessed and get certified — all in one place. Courses with an AI tutor in every lesson, rubric-based assessment and certificates that matter, built on a decade of transforming classrooms across Armenia.",
+        "Սովորեք, անցեք գնահատում և ստացեք հավաստագիր՝ մեկ վայրում։ Դասընթացներ՝ AI ուսուցչով յուրաքանչյուր դասում, չափանիշների վրա հիմնված գնահատում և արժեքավոր հավաստագրեր՝ ստեղծված Հայաստանի դասարանները փոխակերպելու տասնամյա փորձի հիման վրա։",
       ),
-      primary: { label: L("Explore courses →", "Դիտել դասընթացները →"), action: "link", href: "/courses" },
+      primary: { label: L("Explore courses →", "Դիտել դասընթացները →"), action: "link", href: "/#courses" },
       secondary: { label: L("Create free account", "Ստեղծել անվճար հաշիվ"), action: "signup", href: "" },
       bgColor: "#272626",
       accentColor: "#7000E3",
@@ -60,9 +60,93 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
     },
   },
   {
+    id: "home-about",
+    type: "about",
+    visible: true,
+    anchor: "about",
+    data: {
+      eyebrow: L("About Dasavandir.org", "Dasavandir.org-ի մասին"),
+      title: L("Armenia's all-in-one", "Հայաստանի համապարփակ"),
+      titleAccent: L("learning & assessment platform", "ուսումնառության և գնահատման հարթակ"),
+      desc: L(
+        "Dasavandir.org brings everything a learner, teacher or school needs into one place: courses, practice, assessment, feedback and certification — in Armenian and English, on any device.",
+        "Dasavandir.org-ը մեկ վայրում է համախմբում այն ամենը, ինչ անհրաժեշտ է սովորողին, ուսուցչին կամ դպրոցին՝ դասընթացներ, պրակտիկա, գնահատում, արձագանք և հավաստագրում՝ հայերեն և անգլերեն, ցանկացած սարքից։",
+      ),
+      image: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1000&q=70",
+      bgColor: "#FFFFFF",
+      pillars: [
+        { title: L("Learn", "Սովորել"), desc: L("Self-paced and cohort courses with an AI tutor in every lesson.", "Ինքնուրույն և խմբային դասընթացներ՝ AI ուսուցչով յուրաքանչյուր դասում։") },
+        { title: L("Assess", "Գնահատել"), desc: L("Quizzes, rubric-based assignments and professional teacher assessment.", "Թեստեր, չափանիշներով գնահատվող առաջադրանքներ և ուսուցիչների մասնագիտական ատեստավորում։") },
+        { title: L("Certify", "Հավաստագրել"), desc: L("Earn certificates that show what you can do.", "Վաստակեք հավաստագրեր, որոնք ցույց են տալիս ձեր կարողությունները։") },
+        { title: L("Grow", "Աճել"), desc: L("Track your progress and get feedback from experienced educators.", "Հետևեք ձեր առաջընթացին և ստացեք արձագանք փորձառու մանկավարժներից։") },
+      ],
+    },
+  },
+  {
+    id: "home-features",
+    type: "features",
+    visible: true,
+    data: {
+      title: L("Everything you need to grow", "Այն ամենը, ինչ պետք է աճելու համար"),
+      subtitle: L("A learning experience designed by educators, powered by AI.", "Ուսուցման փորձ՝ ստեղծված մանկավարժների կողմից, AI-ի աջակցությամբ։"),
+      bgColor: "#FFFFFF",
+      cards: [
+        { icon: "AI", color: "#7000E3", title: L("An AI tutor in every lesson", "AI ուսուցիչ յուրաքանչյուր դասում"), desc: L("Ask anything, anytime. Your tutor explains, quizzes and coaches you through every concept.", "Հարցրեք ցանկացած բան, ցանկացած պահի։ Ձեր ուսուցիչը բացատրում է, ստուգում և ուղեկցում յուրաքանչյուր թեմայում։") },
+        { icon: "✓", color: "#EF5F10", title: L("Real feedback on your work", "Իրական արձագանք ձեր աշխատանքին"), desc: L("Submit assignments and get rubric-based feedback, reviewed by experts.", "Հանձնեք առաջադրանքներ և ստացեք չափանիշների վրա հիմնված, փորձագետների կողմից ստուգված արձագանք։") },
+        { icon: "★", color: "#7000E3", title: L("Certificates", "Հավաստագրեր"), desc: L("Finish a course and earn a certificate you can share.", "Ավարտեք դասընթացը և ստացեք հավաստագիր, որով կարող եք կիսվել։") },
+        { icon: "↗", color: "#EF5F10", title: L("Track your progress", "Հետևեք ձեր առաջընթացին"), desc: L("See exactly where you are across lessons, quizzes and assignments.", "Տեսեք ձեր առաջընթացը դասերում, թեստերում և առաջադրանքներում։") },
+        { icon: "◎", color: "#7000E3", title: L("Learn anywhere", "Սովորեք ամենուր"), desc: L("Phone, tablet or laptop — your progress follows you.", "Հեռախոս, պլանշետ թե համակարգիչ՝ ձեր առաջընթացը միշտ ձեզ հետ է։") },
+        { icon: "◆", color: "#EF5F10", title: L("Built in Armenia", "Ստեղծված Հայաստանում"), desc: L("Grounded in 10+ years of work in Armenian classrooms — in Armenian and English.", "Հիմնված Հայաստանի դպրոցներում 10+ տարվա աշխատանքի վրա՝ հայերեն և անգլերեն։") },
+      ],
+    },
+  },
+  {
+    id: "home-educators",
+    type: "people",
+    visible: true,
+    anchor: "educators",
+    data: {
+      title: L("Our educators", "Մեր մանկավարժները"),
+      subtitle: L(
+        "Learn from experienced educators who have transformed classrooms across Armenia.",
+        "Սովորեք փորձառու մանկավարժներից, ովքեր փոխակերպել են դասարաններ ամբողջ Հայաստանում։",
+      ),
+      bgColor: "#F2F2F2",
+      // Placeholders — replace with real educators in Admin → Website → Home → Our educators.
+      people: [1, 2, 3, 4].map(() => ({
+        name: L("Educator name", "Մանկավարժի անուն"),
+        role: L("Course author · Subject", "Դասընթացի հեղինակ · Առարկա"),
+        bio: L("", ""),
+        photo: "",
+      })),
+    },
+  },
+  {
+    id: "home-stats",
+    type: "stats",
+    visible: true,
+    anchor: "aei",
+    data: {
+      title: L("AEI at a glance", "AEI-ն մեկ հայացքով"),
+      desc: L(
+        "Armenia Education Initiative (formerly Teach For Armenia) has spent more than a decade bringing great educators to Armenia's classrooms, especially in the regions. Dasavandir.org brings that experience online.",
+        "Հայաստանի կրթական նախաձեռնությունը (նախկինում՝ «Դասավանդի՛ր, Հայաստան») ավելի քան տասը տարի լավագույն մանկավարժներին բերում է Հայաստանի դասարաններ, հատկապես՝ մարզերում։ Dasavandir.org-ը այդ փորձը տեղափոխում է առցանց։",
+      ),
+      button: { label: L("Visit AEI website ↗", "Այցելել AEI կայք ↗"), action: "link", href: "https://www.armeniaeducationinitiative.org/en" },
+      bgColor: "#7000E3",
+      items: [
+        { number: L("60,000+", "60,000+"), label: L("Students reached every year", "աշակերտ՝ ամեն տարի") },
+        { number: L("550+", "550+"), label: L("Alumni transforming classrooms", "շրջանավարտ, որոնք փոխում են դասարանները") },
+        { number: L("20%", "20%"), label: L("Of Armenia's regional schools partnered", "Հայաստանի մարզային դպրոցների՝ գործընկեր") },
+        { number: L("10+", "10+"), label: L("Years of impact", "տարվա ազդեցություն") },
+      ],
+    },
+  },
+  {
     id: "home-courses",
     type: "courses",
     visible: true,
+    anchor: "courses",
     data: {
       title: L("Featured courses", "Առաջարկվող դասընթացներ"),
       subtitle: L(
@@ -74,20 +158,6 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
       cardCta: L("View course", "Դիտել դասընթացը"),
       viewAll: { label: L("All courses →", "Բոլոր դասընթացները →"), action: "link", href: "/courses" },
       bgColor: "#F2F2F2",
-    },
-  },
-  {
-    id: "home-stats",
-    type: "stats",
-    visible: true,
-    data: {
-      bgColor: "#7000E3",
-      items: [
-        { number: L("60,000+", "60,000+"), label: L("Students reached every year", "աշակերտ՝ ամեն տարի") },
-        { number: L("550+", "550+"), label: L("Alumni transforming classrooms", "շրջանավարտ, որոնք փոխում են դասարանները") },
-        { number: L("20%", "20%"), label: L("Of Armenia's regional schools partnered", "Հայաստանի մարզային դպրոցների՝ գործընկեր") },
-        { number: L("10+", "10+"), label: L("Years of impact", "տարվա ազդեցություն") },
-      ],
     },
   },
   {
@@ -111,24 +181,6 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
           title: L("Learn & get certified", "Սովորեք և ստացեք հավաստագիր"),
           desc: L("Learn with your AI tutor, submit assignments, get feedback and earn your certificate.", "Սովորեք AI ուսուցչի հետ, հանձնեք առաջադրանքներ, ստացեք արձագանք և վաստակեք ձեր հավաստագիրը։"),
         },
-      ],
-    },
-  },
-  {
-    id: "home-features",
-    type: "features",
-    visible: true,
-    data: {
-      title: L("Everything you need to grow", "Այն ամենը, ինչ պետք է աճելու համար"),
-      subtitle: L("A learning experience designed by educators, powered by AI.", "Ուսուցման փորձ՝ ստեղծված մանկավարժների կողմից, AI-ի աջակցությամբ։"),
-      bgColor: "#FFFFFF",
-      cards: [
-        { icon: "AI", color: "#7000E3", title: L("An AI tutor in every lesson", "AI ուսուցիչ յուրաքանչյուր դասում"), desc: L("Ask anything, anytime. Your tutor explains, quizzes and coaches you through every concept.", "Հարցրեք ցանկացած բան, ցանկացած պահի։ Ձեր ուսուցիչը բացատրում է, ստուգում և ուղեկցում յուրաքանչյուր թեմայում։") },
-        { icon: "✓", color: "#EF5F10", title: L("Real feedback on your work", "Իրական արձագանք ձեր աշխատանքին"), desc: L("Submit assignments and get rubric-based feedback, reviewed by experts.", "Հանձնեք առաջադրանքներ և ստացեք չափանիշների վրա հիմնված, փորձագետների կողմից ստուգված արձագանք։") },
-        { icon: "★", color: "#7000E3", title: L("Certificates", "Հավաստագրեր"), desc: L("Finish a course and earn a certificate you can share.", "Ավարտեք դասընթացը և ստացեք հավաստագիր, որով կարող եք կիսվել։") },
-        { icon: "↗", color: "#EF5F10", title: L("Track your progress", "Հետևեք ձեր առաջընթացին"), desc: L("See exactly where you are across lessons, quizzes and assignments.", "Տեսեք ձեր առաջընթացը դասերում, թեստերում և առաջադրանքներում։") },
-        { icon: "◎", color: "#7000E3", title: L("Learn anywhere", "Սովորեք ամենուր"), desc: L("Phone, tablet or laptop — your progress follows you.", "Հեռախոս, պլանշետ թե համակարգիչ՝ ձեր առաջընթացը միշտ ձեզ հետ է։") },
-        { icon: "◆", color: "#EF5F10", title: L("Built in Armenia", "Ստեղծված Հայաստանում"), desc: L("Grounded in 10+ years of work in Armenian classrooms — in Armenian and English.", "Հիմնված Հայաստանի դպրոցներում 10+ տարվա աշխատանքի վրա՝ հայերեն և անգլերեն։") },
       ],
     },
   },
@@ -160,7 +212,10 @@ export interface MenuItem {
 
 /** Default nav + footer links (the auth buttons + language toggle are fixed chrome, not menu items). */
 export const DEFAULT_MENU: MenuItem[] = [
-  { id: "nav-courses", location: "nav", label: { en: "Courses", hy: "Դասընթացներ" }, href: "/courses", visible: true },
+  { id: "nav-about", location: "nav", label: { en: "About", hy: "Մեր մասին" }, href: "/#about", visible: true },
+  { id: "nav-educators", location: "nav", label: { en: "Our educators", hy: "Մեր մանկավարժները" }, href: "/#educators", visible: true },
+  { id: "nav-aei", location: "nav", label: { en: "AEI at a glance", hy: "AEI-ն մեկ հայացքով" }, href: "/#aei", visible: true },
+  { id: "nav-courses", location: "nav", label: { en: "Courses", hy: "Դասընթացներ" }, href: "/#courses", visible: true },
   { id: "footer-terms", location: "footer", label: { en: "Terms of Service", hy: "Օգտագործման Պայմաններին" }, href: "/terms", visible: true },
   { id: "footer-privacy", location: "footer", label: { en: "Privacy Policy", hy: "Գաղտնիության Քաղաքականությանը" }, href: "/privacy", visible: true },
 ];

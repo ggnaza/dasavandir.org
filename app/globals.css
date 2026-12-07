@@ -63,3 +63,7 @@
   .aei-marquee-track, .aei-float, .aei-float-slow, .aei-spin { animation: none; }
   .aei-reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* Armenian: small all-caps text with wide tracking is hard to read — keep it in normal case.
+   Big display headings (.font-display) stay uppercase. */
+.aei-hy .uppercase:not(.font-display) { text-transform: none; letter-spacing: 0.01em; }

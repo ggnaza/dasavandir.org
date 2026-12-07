@@ -58,7 +58,7 @@ export function DasavandirLogo({ lang, dark = true, compact = false }: { lang: L
         DASAVANDIR<span style={{ color: AEI.orange }}>.ORG</span>
       </span>
       {!compact && (
-        <span className="hidden items-center gap-2 border-l pl-3 sm:flex" style={{ borderColor: dark ? "rgba(255,255,255,.2)" : "rgba(39,38,38,.15)" }}>
+        <span className="hidden items-center gap-2 whitespace-nowrap border-l pl-3 xl:flex" style={{ borderColor: dark ? "rgba(255,255,255,.2)" : "rgba(39,38,38,.15)" }}>
           <span className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: dark ? "rgba(255,255,255,.55)" : "rgba(39,38,38,.55)" }}>{POWERED[lang]}</span>
           <AeiMark className="h-4 w-auto transition-transform duration-500 group-hover:scale-110" color={dark ? "#FFFFFF" : AEI.ink} strokeWidth={9} />
           <span className="font-display text-base leading-none tracking-wider" style={{ color: fg }}>AEI</span>

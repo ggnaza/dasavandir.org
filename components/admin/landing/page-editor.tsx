@@ -41,6 +41,11 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
     setBlocks((bs) => bs.map((b) => (b.id === id ? ({ ...b, data } as Block) : b)));
     dirty();
   };
+  const setAnchor = (id: string, anchor: string) => {
+    const clean = anchor.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 40);
+    setBlocks((bs) => bs.map((b) => (b.id === id ? ({ ...b, anchor: clean || undefined } as Block) : b)));
+    dirty();
+  };
   const move = (id: string, dir: -1 | 1) => {
     setBlocks((bs) => {
       const i = bs.findIndex((b) => b.id === id);
@@ -72,7 +77,7 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
 
   /** Replace every section with the AEI-branded template (nothing is saved until "Save"). */
   const loadTemplate = () => {
-    if (!window.confirm("Replace all sections on this page with the AEI template? Your current sections will be lost once you click Save.")) return;
+    if (!window.confirm("Replace all sections on this page with the AEI template? Your current sections will be lost once you click Save. (Tip: also click “Use AEI section menu” on the Website page so the top menu matches.)")) return;
     const fresh = structuredClone(DEFAULT_HOME_BLOCKS).map((b) => ({ ...b, id: uuid() })) as Block[];
     setBlocks(fresh);
     setSelectedId(fresh[0]?.id ?? null);
@@ -159,6 +164,7 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
                     <button onClick={() => setSelectedId(b.id)} className="flex flex-1 items-center gap-2 text-left">
                       <span className="text-lg">{meta.icon}</span>
                       <span className={`text-sm ${b.visible ? "text-gray-800" : "text-gray-400 line-through"}`}>{meta.label}</span>
+                      {b.anchor && <span className="rounded bg-purple-50 px-1.5 py-0.5 font-mono text-[10px] text-purple-700">#{b.anchor}</span>}
                     </button>
                     <button title="Move up" onClick={() => move(b.id, -1)} disabled={i === 0} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↑</button>
                     <button title="Move down" onClick={() => move(b.id, 1)} disabled={i === blocks.length - 1} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↓</button>
@@ -196,6 +202,10 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
             selected ? (
               <div className="rounded-xl border bg-white p-4">
                 <p className="mb-3 text-sm font-semibold text-gray-700">{catalogLabel(selected.type).icon} {catalogLabel(selected.type).label}</p>
+                <label className="mb-4 block rounded-lg bg-gray-50 p-3">
+                  <span className="mb-1 block text-xs font-medium text-gray-500">Section link name (for the menu) — e.g. <code>about</code>, then add a menu link <code>/#about</code></span>
+                  <input className="w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-sm" placeholder="(none)" value={selected.anchor ?? ""} onChange={(e) => setAnchor(selected.id, e.target.value)} />
+                </label>
                 <BlockFields block={selected} lang={lang} courses={courses} onChange={(data) => updateData(selected.id, data)} />
               </div>
             ) : (
