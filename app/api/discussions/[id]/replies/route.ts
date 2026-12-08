@@ -2,12 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotification } from "@/lib/notifications";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizeDiscussionBody } from "@/lib/discussions/sanitize";
 import { z } from "zod";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const RICH = { ALLOWED_TAGS: ["b", "i", "em", "strong", "p", "br"], ALLOWED_ATTR: [] as string[] };
 
 const schema = z.object({
   body: z.string().min(1).max(10_000),
@@ -29,7 +27,7 @@ export async function POST(
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) return new Response("Invalid input", { status: 400 });
 
-  const cleanBody = DOMPurify.sanitize(parsed.data.body.trim(), RICH);
+  const cleanBody = sanitizeDiscussionBody(parsed.data.body.trim());
   if (!cleanBody) return new Response("Missing body", { status: 400 });
 
   const admin = createAdminClient();

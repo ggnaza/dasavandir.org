@@ -1,11 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizeDiscussionTitle, sanitizeDiscussionBody } from "@/lib/discussions/sanitize";
 import { z } from "zod";
-
-const PLAIN = { ALLOWED_TAGS: [] as string[], ALLOWED_ATTR: [] as string[] };
-const RICH = { ALLOWED_TAGS: ["b", "i", "em", "strong", "p", "br"], ALLOWED_ATTR: [] as string[] };
 
 const schema = z.object({
   courseId: z.string().uuid(),
@@ -26,8 +23,8 @@ export async function POST(req: Request) {
   if (!parsed.success) return new Response("Invalid input", { status: 400 });
 
   const { courseId, lessonId, title, body } = parsed.data;
-  const cleanTitle = DOMPurify.sanitize(title.trim(), PLAIN);
-  const cleanBody = DOMPurify.sanitize(body.trim(), RICH);
+  const cleanTitle = sanitizeDiscussionTitle(title.trim());
+  const cleanBody = sanitizeDiscussionBody(body.trim());
   if (!cleanTitle || !cleanBody) return new Response("Missing fields", { status: 400 });
 
   const admin = createAdminClient();
