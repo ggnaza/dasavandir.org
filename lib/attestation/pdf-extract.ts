@@ -11,7 +11,7 @@ import OpenAI from "openai";
 import { z } from "zod/v4";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropicApiKey, geminiApiKey, openaiApiKey } from "@/lib/ai-keys";
-import { toOpenAIStrictSchema } from "@/lib/gnahatum/openai";
+import { toOpenAIStrictSchema } from "@/lib/openai-strict-schema";
 import type { PdfImportModel } from "@/lib/attestation-pdf-models";
 import type { AnswerType } from "@/lib/attestation-core";
 import type {
