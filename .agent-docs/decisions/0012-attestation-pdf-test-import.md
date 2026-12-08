@@ -8,7 +8,7 @@ work-unit: null
 supersedes: []
 superseded-by: null
 related: [0010-attestation-tests-native-questions, 0011-attestation-managers-invites-timer, attestation-tests-recreatability-audit-2026-11]
-tags: [attestation, import, ai, pdf, claude]
+tags: [attestation, import, ai, pdf, claude, gemini, openai]
 ---
 
 # ADR-0012 — Import a new attestation test straight from its PDF
@@ -36,9 +36,25 @@ transcribed in one model call takes longer than that.
    main page (passages it needs may come from context pages). Chunks run 3 at a time; a failed chunk is retried
    once automatically and can be retried by hand. The SDK call has 1 retry and a 270 s timeout (inside the route's
    300 s), and the browser's Stop aborts the model stream.
-4. **Model**: `claude-opus-5-5` (project default for new Claude code), structured output (Zod schema → JSON
-   schema), streamed, `max_tokens` 32000. Effort `medium`. A refusal, truncation or any other non-`end_turn` stop
-   fails that chunk visibly and is not retried automatically.
+4. **Model — the importer chooses** (amended 2026-12-08, operator request: "internal way to choose which API
+   to use"). The importer shows a model picker listing only providers whose key is set on the deployment
+   (`GET /api/attestation/import/pdf-pages` → the allowed models `{id,label,note,provider}`; never key material). The
+   chosen model id travels in each chunk's `meta` and is checked server-side against the same allow-list
+   (`lib/attestation-pdf-models.ts`, unit-tested). All providers get the same system prompt, the same instruction text and the
+   same output schema, and their replies go through the same parse + `mergeChunks` checks:
+   - **Claude** `claude-opus-5-5`: SDK structured output (Zod → JSON schema), streamed, adaptive thinking, effort
+     `medium`, `max_tokens` 32000.
+   - **Gemini** (`gemini-3.1-pro-preview`, `gemini-3.8-flash`): REST `generateContent` with `responseSchema`,
+     `MEDIA_RESOLUTION_HIGH`, `thinkingLevel: low` (the Gnahatum scorer's lesson: higher levels ran away on
+     transcription), 32000 output tokens; one retry of a network error / 429 / 5xx, after 4 s.
+   - **OpenAI** (`gpt-5.6-sol`, `gpt-6-astra`): Responses API, strict `json_schema`, image `detail: high`,
+     reasoning effort `low`, 32000 output tokens.
+   Every chunk call has ONE overall 270 s deadline covering any retry (SDK per-attempt timeouts are not enough:
+   a timed-out attempt is retried with a fresh timeout, and a stream's timeout stops at the headers), and the
+   browser's Stop aborts it. `answer_type` is a plain string for every provider; `mergeChunks` validates it.
+   Switching the model after a partial read discards that read — one model per test. A refusal,
+   safety/recitation block, truncation or any other abnormal finish fails that chunk visibly and is not retried
+   automatically. The default is the first available model in list order (Claude, then Gemini Pro, then GPT).
 5. **Pure merge** (`lib/attestation-pdf-import.ts`, unit-tested): dedupe passages and questions across chunks,
    natural-sort by number, report numbering gaps, flag items. Output is the existing `bundleSchema`, imported
    through the existing `/api/attestation/import` — one create path, still a **draft**.
@@ -61,6 +77,16 @@ transcribed in one model call takes longer than that.
   unreliable; no decoder exists in the repo.
 - **Auto-cropping figures.** Deferred: flag the question with a description; the manager uploads the figure in
   the existing question editor.
+- **One fixed model (Claude only)** — the original decision. Rejected on 2026-12-08: the deployment had no
+  Anthropic key while Google and OpenAI keys were set, so the feature was unusable; the operator also wants to
+  compare providers on real tests. Choice per import costs one select and an allow-list.
+- **Automatic fallback across providers** (try Claude, then Gemini…). Rejected: hides which model read the
+  test, mixes readings of different quality inside one draft, and doubles cost on failures. One model per import,
+  chosen visibly.
+- **Reuse the Gnahatum model registry/scorer.** Rejected: Gnahatum is out of scope (do not touch), its list includes
+  legacy and cheap models unsuited to verbatim transcription, and its call path is tied to scan scoring. The
+  strict-schema converter `toOpenAIStrictSchema` is imported; the Gemini REST call is new code following the
+  scorer's lessons (thinking level, thought parts, finish reasons), with the key in a header instead of the URL.
 - **Server-side refusal `fallbacks`.** Not used: the installed SDK (0.94) does not type the parameter; a refusal
   surfaces as a chunk error the manager can retry. Revisit on an SDK upgrade.
 
@@ -89,7 +115,23 @@ transcribed in one model call takes longer than that.
 - Answer marks on a marked-up PDF copied into options — FIXED in the prompt; still part of the human review.
 - ADR call count wrong — FIXED. `tsconfig.tsbuildinfo` — not committed.
 
+## Review dispositions (independent review of the provider choice, 2026-12-08)
+- OpenAI retry after a timeout outlives 300 s and bills twice (major) — FIXED: one deadline signal per chunk.
+- "Try another model" while the picker is locked after failures (major) — FIXED: unlocked when idle; switching
+  discards the partial read.
+- Claude stream has no overall deadline (minor, pre-existing) — FIXED: same deadline signal.
+- Gemini re-sends a 429 immediately (minor) — FIXED: 4 s wait inside the deadline.
+- Abort / bad JSON while reading Gemini's body escapes as a generic 500 (minor) — FIXED.
+- ADR/code mismatches (minor) — FIXED (this section and §4).
+- Expired session shown as "no AI configured" (nit) — FIXED: the error is shown.
+- Enum only on Gemini/OpenAI (nit) — FIXED: plain string everywhere.
+- OpenAI 429 "no credits" shown as busy and retried (found in hands-on) — FIXED: non-retryable, says so.
+- Gemini key in the URL in `lib/gnahatum/scorer.ts` — TRACKED as out of scope (Gnahatum not touched).
+
 ## Consequences
-- Needs `ANTHROPIC_API_KEY` on the deployment (already used by other AI features).
+- Works with whichever of `ANTHROPIC_API_KEY`, a Google key (`GOOGLE_GEMINI_API_KEY` / `GOOGLE_API_KEY` /
+  `GOOGLE_AI_API_KEY`) or `OPENAI_API_KEY` the deployment has; with none, the importer says so before upload.
+- Reading quality differs by provider and is NOT yet MEASURED against the audited tests; the human review step
+  stays mandatory whatever the model.
 - Cost per 20-page test ≈ ESTIMATED[$0.5…$2] (images + overlap + output); not yet MEASURED.
 - No migration. No change to the key path, grading or publishing rules.

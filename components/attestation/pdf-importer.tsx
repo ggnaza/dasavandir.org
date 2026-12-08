@@ -79,6 +79,8 @@ async function renderPages(file: File, onProgress: (done: number, total: number)
   return pages;
 }
 
+type ModelOption = { id: string; label: string; note: string; provider: string };
+
 export function PdfImporter() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -91,11 +93,42 @@ export function PdfImporter() {
   const [states, setStates] = useState<ChunkState[]>([]);
   const [merged, setMerged] = useState<MergeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Models whose provider has a key on this server (ADR-0012 §4); null while loading.
+  const [models, setModels] = useState<ModelOption[] | null>(null);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [modelId, setModelId] = useState("");
+  // The model an import was started with: retries of its failed parts use the same one,
+  // so one draft is never a mix of two models' readings.
+  const usedModelRef = useRef<string>("");
   const pagesRef = useRef<Page[]>([]);
   const resultsRef = useRef<Map<number, ChunkResult>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
 
   const busy = phase === "rendering" || phase === "reading" || phase === "creating";
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/attestation/import/pdf-pages")
+      .then(async (r) => {
+        if (r.ok) return r.json();
+        const b = await r.json().catch(() => ({}));
+        throw new Error(b.error ?? `Could not load the AI models (${r.status}). Reload the page.`);
+      })
+      .then((b: { models?: ModelOption[] }) => {
+        if (!live) return;
+        const list = b.models ?? [];
+        setModels(list);
+        setModelId((cur) => cur || list[0]?.id || "");
+      })
+      .catch((e) => {
+        if (!live) return;
+        setModelsError(e instanceof Error ? e.message : "Could not load the AI models. Reload the page.");
+        setModels([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Reading costs minutes and money: warn before leaving mid-way.
   useEffect(() => {
@@ -118,7 +151,7 @@ export function PdfImporter() {
     ];
     const form = () => {
       const f = new FormData();
-      f.set("meta", JSON.stringify({ subject: subject.trim() || null, pages: list }));
+      f.set("meta", JSON.stringify({ subject: subject.trim() || null, model: usedModelRef.current || null, pages: list }));
       for (const p of list) f.set(`page-${p.page}`, byNumber.get(p.page)!.jpeg, `page-${p.page}.jpg`);
       return f;
     };
@@ -178,7 +211,8 @@ export function PdfImporter() {
   }
 
   async function start() {
-    if (!file) return;
+    if (!file || !modelId) return;
+    usedModelRef.current = modelId;
     setError(null);
     setMerged(null);
     setPlans([]);
@@ -221,7 +255,7 @@ export function PdfImporter() {
         subject,
         title,
         year,
-        source_note: `Imported from "${file.name}" by AI on ${new Date().toISOString().slice(0, 10)}. Check every question against the PDF.`,
+        source_note: `Imported from "${file.name}" by AI (${usedLabel}) on ${new Date().toISOString().slice(0, 10)}. Check every question against the PDF.`,
       },
       merged,
     );
@@ -246,6 +280,7 @@ export function PdfImporter() {
     router.push(`/attestation/manage/${body.id}`);
   }
 
+  const usedLabel = models?.find((m) => m.id === usedModelRef.current)?.label ?? (usedModelRef.current || "unknown model");
   const failed = states.map((s, i) => (s.status === "failed" ? i : -1)).filter((i) => i >= 0);
   const flagged = merged?.questions.filter((q) => q.needs_review).length ?? 0;
 
@@ -279,7 +314,33 @@ export function PdfImporter() {
           }}
           className="text-sm"
         />
-        <button type="button" disabled={!file || busy} onClick={() => void start()} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm disabled:opacity-50">
+        <select
+          aria-label="AI model"
+          className="border rounded-md px-2 py-2 text-sm"
+          value={modelId}
+          onChange={(e) => {
+            setModelId(e.target.value);
+            // One model per test: switching after a partial read discards it, and
+            // "Read PDF" starts over with the new model.
+            if (plans.length && phase !== "review") {
+              setPlans([]);
+              setStates([]);
+              resultsRef.current = new Map();
+            }
+          }}
+          // Locked only while reading; the model of a started import lives in usedModelRef.
+          disabled={busy || !models?.length}
+          title={models?.find((m) => m.id === modelId)?.note}
+        >
+          {models === null && <option value="">Loading models…</option>}
+          {models?.length === 0 && <option value="">No AI configured</option>}
+          {models?.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        <button type="button" disabled={!file || busy || !modelId} onClick={() => void start()} className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm disabled:opacity-50">
           Read PDF
         </button>
         {phase === "reading" && (
@@ -293,6 +354,15 @@ export function PdfImporter() {
           </button>
         )}
       </div>
+
+      {models?.length === 0 && (
+        <p className="text-sm text-amber-700">
+          {modelsError ?? "No AI provider key is set on this server, so PDFs cannot be read. Ask an admin to add one."}
+        </p>
+      )}
+      {models && models.length > 0 && !busy && (
+        <p className="text-xs text-gray-500">{models.find((m) => m.id === modelId)?.note}</p>
+      )}
 
       {phase === "rendering" && (
         <p className="text-sm text-gray-600">
@@ -321,7 +391,7 @@ export function PdfImporter() {
       {merged && (phase === "review" || phase === "creating") && (
         <div className="space-y-3 border-t pt-3">
           <p className="text-sm">
-            Read <b>{merged.questions.length}</b> questions and <b>{merged.passages.length}</b> shared passages.{" "}
+            Read <b>{merged.questions.length}</b> questions and <b>{merged.passages.length}</b> shared passages with {usedLabel}.{" "}
             {flagged > 0 ? (
               <span className="text-amber-700">{flagged} marked for review.</span>
             ) : (
