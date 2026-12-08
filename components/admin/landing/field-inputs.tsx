@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 import type { Localized, Button as BlockButton, ButtonAction } from "@/lib/landing/blocks";
 
@@ -16,13 +16,60 @@ export function Field({ label, children }: { label: string; children: React.Reac
 const inputCls =
   "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-brand-500 focus:ring-0 outline-none";
 
+const MARKS: { label: string; title: string; open: string; close: string; cls: string }[] = [
+  { label: "B", title: "Bold — **text**", open: "**", close: "**", cls: "font-black" },
+  { label: "I", title: "Italic — *text*", open: "*", close: "*", cls: "italic" },
+  { label: "A", title: "Orange highlight — ==text==", open: "==", close: "==", cls: "font-bold text-[#EF5F10]" },
+  { label: "🔗", title: "Link — [text](https://…)", open: "[", close: "](https://)", cls: "" },
+];
+
+/**
+ * A text box with an optional formatting toolbar. Select words, then press B / I / A / 🔗 —
+ * the marks are added around the selection (see components/landing/rich.tsx for how they render).
+ */
 export function TextInput({
-  value, onChange, placeholder, multiline,
-}: { value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean }) {
-  return multiline ? (
-    <textarea className={`${inputCls} min-h-[80px]`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  value, onChange, placeholder, multiline, rich,
+}: { value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; rich?: boolean }) {
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+
+  function wrap(open: string, close: string) {
+    const el = ref.current;
+    if (!el) return;
+    const a = el.selectionStart ?? value.length;
+    const b = el.selectionEnd ?? value.length;
+    const sel = value.slice(a, b) || "text";
+    const next = value.slice(0, a) + open + sel + close + value.slice(b);
+    onChange(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(a + open.length, a + open.length + sel.length);
+    });
+  }
+
+  const field = multiline ? (
+    <textarea ref={ref} className={`${inputCls} min-h-[80px]`} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
   ) : (
-    <input className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    <input ref={ref} className={inputCls} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  );
+  if (!rich) return field;
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-1">
+        {MARKS.map((m) => (
+          <button
+            key={m.label}
+            type="button"
+            title={m.title}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => wrap(m.open, m.close)}
+            className={`h-6 min-w-[1.5rem] rounded border border-gray-200 px-1 text-xs text-gray-600 hover:border-[#7000E3] hover:text-[#7000E3] ${m.cls}`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {field}
+    </div>
   );
 }
 
@@ -36,6 +83,7 @@ export function LocalizedInput({
         value={value[lang]}
         placeholder={placeholder}
         multiline={multiline}
+        rich
         onChange={(v) => onChange({ ...value, [lang]: v })}
       />
     </Field>
@@ -75,7 +123,12 @@ export function ImageInput({ label, value, onChange }: { label: string; value: s
 
   return (
     <Field label={label}>
-      {value && <img src={value} alt="" className="mb-2 max-h-32 rounded-lg border border-gray-200" />}
+      {value && (
+        <div className="mb-2 flex items-start gap-2">
+          <img src={value} alt="" className="max-h-36 rounded-lg border border-gray-200" />
+          <button type="button" onClick={() => onChange("")} className="text-xs text-red-500 hover:text-red-600">Remove</button>
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <input className={inputCls} value={value} placeholder="Image URL, or upload →" onChange={(e) => onChange(e.target.value)} />
         <label className="shrink-0 cursor-pointer rounded-lg border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50">
@@ -84,6 +137,7 @@ export function ImageInput({ label, value, onChange }: { label: string; value: s
         </label>
       </div>
       {err && <span className="mt-1 block text-xs text-red-600">{err}</span>}
+      <span className="mt-1 block text-[11px] text-gray-400">Tip: a landscape or square photo, at least 1000 px wide, works best.</span>
     </Field>
   );
 }

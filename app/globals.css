@@ -35,3 +35,37 @@
   nav { display: none !important; }
   body { background: white !important; }
 }
+
+/* ── AEI public site (landing + course pages) ─────────────────────────────── */
+/* Armenian has no Bebas glyphs: headings fall back to Noto Sans Armenian (heavy). */
+.font-display { font-weight: 400; font-synthesis: none; }
+.aei-hy .font-display { font-weight: 800; letter-spacing: -0.01em; }
+
+@keyframes aei-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.aei-marquee-track { animation: aei-marquee 38s linear infinite; width: max-content; }
+.aei-marquee:hover .aei-marquee-track { animation-play-state: paused; }
+
+@keyframes aei-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.aei-float { animation: aei-float 7s ease-in-out infinite; }
+.aei-float-slow { animation: aei-float 9s ease-in-out infinite; animation-delay: -3s; }
+
+@keyframes aei-spin { to { transform: rotate(360deg); } }
+.aei-spin { animation: aei-spin 40s linear infinite; }
+
+/* Scroll-reveal: elements start hidden/offset and settle in when `.is-visible` is added. */
+.aei-reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.aei-reveal.is-visible { opacity: 1; transform: none; }
+
+.aei-photo { filter: grayscale(1) contrast(1.1); transition: filter .6s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+.group:hover .aei-photo { filter: grayscale(0) contrast(1); transform: scale(1.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  .aei-marquee-track, .aei-float, .aei-float-slow, .aei-spin { animation: none; }
+  .aei-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Armenian: small all-caps text with wide tracking is hard to read — keep it in normal case.
+   Big display headings (.font-display) stay uppercase. */
+.aei-hy .uppercase:not(.font-display) { text-transform: none; letter-spacing: 0.01em; }
+.aei-photo-color { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.group:hover .aei-photo-color { transform: scale(1.06); }

@@ -7,6 +7,8 @@ import { BLOCK_CATALOG, newBlock, type Block, type BlockType } from "@/lib/landi
 import type { PageRecord } from "@/lib/landing/store";
 import { BlockView } from "@/components/landing/block-views";
 import { BlockFields } from "./block-fields";
+import type { CoursePreview } from "@/lib/landing/course-preview";
+import { DEFAULT_HOME_BLOCKS } from "@/lib/landing/defaults";
 
 interface Localized { en: string; hy: string }
 
@@ -18,7 +20,7 @@ function uuid(): string {
 
 const catalogLabel = (t: BlockType) => BLOCK_CATALOG.find((c) => c.type === t)!;
 
-export function PageEditor({ initial, previewHref }: { initial: PageRecord; previewHref: string }) {
+export function PageEditor({ initial, previewHref, courses = [] }: { initial: PageRecord; previewHref: string; courses?: CoursePreview[] }) {
   const [blocks, setBlocks] = useState<Block[]>(initial.blocks);
   const [title, setTitle] = useState<Localized>(initial.title);
   const [status, setStatus] = useState<"draft" | "published">(initial.status);
@@ -37,6 +39,11 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
 
   const updateData = (id: string, data: Block["data"]) => {
     setBlocks((bs) => bs.map((b) => (b.id === id ? ({ ...b, data } as Block) : b)));
+    dirty();
+  };
+  const setAnchor = (id: string, anchor: string) => {
+    const clean = anchor.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").slice(0, 40);
+    setBlocks((bs) => bs.map((b) => (b.id === id ? ({ ...b, anchor: clean || undefined } as Block) : b)));
     dirty();
   };
   const move = (id: string, dir: -1 | 1) => {
@@ -65,6 +72,16 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
     setSelectedId(b.id);
     setShowAdd(false);
     setTab("edit");
+    dirty();
+  };
+
+  /** Replace every section with the AEI-branded template (nothing is saved until "Save"). */
+  const loadTemplate = () => {
+    if (!window.confirm("Replace all sections on this page with the AEI template? Your current sections will be lost once you click Save. (Tip: also click “Use AEI section menu” on the Website page so the top menu matches.)")) return;
+    const fresh = structuredClone(DEFAULT_HOME_BLOCKS).map((b) => ({ ...b, id: uuid() })) as Block[];
+    setBlocks(fresh);
+    setSelectedId(fresh[0]?.id ?? null);
+    setTab("preview");
     dirty();
   };
 
@@ -106,12 +123,18 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
             <option value="draft">Draft</option>
             <option value="published">Published</option>
           </select>
+          {initial.slug === "home" && (
+            <button onClick={loadTemplate} className="rounded-lg border border-[#7000E3]/30 px-3 py-2 text-sm font-medium text-[#7000E3] hover:bg-[#7000E3]/5">Load AEI template</button>
+          )}
           <a href={previewHref} target="_blank" rel="noopener noreferrer" className="text-sm text-gray-600 hover:text-gray-900">View ↗</a>
           <button onClick={() => void save()} disabled={saving} className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>
+      <p className="mb-3 rounded-lg bg-purple-50 px-3 py-2 text-xs text-purple-900">
+        <b>Formatting:</b> select words and press <b>B</b> (bold), <i>I</i> (italic), <b className="text-[#EF5F10]">A</b> (orange highlight) or 🔗 (link). Press Enter in a long text box for a new line.
+      </p>
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
       {saved && <p className="mb-3 text-sm text-green-600">Saved.</p>}
 
@@ -144,6 +167,7 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
                     <button onClick={() => setSelectedId(b.id)} className="flex flex-1 items-center gap-2 text-left">
                       <span className="text-lg">{meta.icon}</span>
                       <span className={`text-sm ${b.visible ? "text-gray-800" : "text-gray-400 line-through"}`}>{meta.label}</span>
+                      {b.anchor && <span className="rounded bg-purple-50 px-1.5 py-0.5 font-mono text-[10px] text-purple-700">#{b.anchor}</span>}
                     </button>
                     <button title="Move up" onClick={() => move(b.id, -1)} disabled={i === 0} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↑</button>
                     <button title="Move down" onClick={() => move(b.id, 1)} disabled={i === blocks.length - 1} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">↓</button>
@@ -181,19 +205,23 @@ export function PageEditor({ initial, previewHref }: { initial: PageRecord; prev
             selected ? (
               <div className="rounded-xl border bg-white p-4">
                 <p className="mb-3 text-sm font-semibold text-gray-700">{catalogLabel(selected.type).icon} {catalogLabel(selected.type).label}</p>
-                <BlockFields block={selected} lang={lang} onChange={(data) => updateData(selected.id, data)} />
+                <label className="mb-4 block rounded-lg bg-gray-50 p-3">
+                  <span className="mb-1 block text-xs font-medium text-gray-500">Section link name (for the menu) — e.g. <code>about</code>, then add a menu link <code>/#about</code></span>
+                  <input className="w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-sm" placeholder="(none)" value={selected.anchor ?? ""} onChange={(e) => setAnchor(selected.id, e.target.value)} />
+                </label>
+                <BlockFields block={selected} lang={lang} courses={courses} onChange={(data) => updateData(selected.id, data)} />
               </div>
             ) : (
               <div className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-gray-400">Select a section on the left to edit it, or add one.</div>
             )
           ) : (
-            <div className="overflow-hidden rounded-xl border bg-white">
+            <div className={`overflow-hidden rounded-xl border bg-white font-body ${lang === "hy" ? "aei-hy" : ""}`}>
               {blocks.length === 0 && <div className="p-8 text-center text-sm text-gray-400">No sections yet.</div>}
               {blocks.map((b) => (
                 <div key={b.id} className="relative">
                   {!b.visible && <span className="absolute right-2 top-2 z-10 rounded bg-gray-800/70 px-2 py-0.5 text-xs text-white">Hidden</span>}
                   <div style={{ opacity: b.visible ? 1 : 0.4 }}>
-                    <BlockView block={{ ...b, visible: true }} ctx={{ lang, onAuth: () => {} }} />
+                    <BlockView block={{ ...b, visible: true }} ctx={{ lang, onAuth: () => {}, courses, editing: true }} />
                   </div>
                 </div>
               ))}

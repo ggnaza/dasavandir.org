@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getLang } from "@/lib/i18n";
 import { getPageForPublic, getMenu } from "@/lib/landing/store";
+import { listPublicCourses } from "@/lib/landing/courses";
+import { getSiteTexts } from "@/lib/landing/site-texts-store";
 import { PublicPage } from "@/components/landing/public-page";
 import { callbackForStrayAuthParams } from "@/lib/auth/stray-oauth-params";
 
@@ -25,12 +27,14 @@ export default async function Home({ searchParams }: { searchParams: Record<stri
   }
 
   const lang = getLang(cookies().get("lang")?.value);
-  const [page, nav, footer] = await Promise.all([
+  const [page, nav, footer, courses, texts] = await Promise.all([
     getPageForPublic("home"),
     getMenu("nav"),
     getMenu("footer"),
+    listPublicCourses(),
+    getSiteTexts(),
   ]);
 
   // `home` always resolves (falls back to DEFAULT_HOME_BLOCKS), but guard defensively.
-  return <PublicPage blocks={page?.blocks ?? []} nav={nav} footer={footer} lang={lang} />;
+  return <PublicPage blocks={page?.blocks ?? []} nav={nav} footer={footer} lang={lang} courses={courses} texts={texts} />;
 }

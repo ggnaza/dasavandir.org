@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function EnrollButton({ courseId, isPaid }: { courseId: string; isPaid: boolean }) {
+export function EnrollButton({ courseId, isPaid, label }: { courseId: string; isPaid: boolean; label?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,10 +72,10 @@ export function EnrollButton({ courseId, isPaid }: { courseId: string; isPaid: b
       <button
         onClick={handleEnroll}
         disabled={loading}
-        className="inline-block text-white px-8 py-3 rounded-xl font-semibold text-sm disabled:opacity-60 w-full"
-        style={{ backgroundColor: "#EC5328" }}
+        className="inline-block w-full rounded-full px-8 py-4 text-sm font-black uppercase tracking-wider text-white transition-colors hover:bg-[#EF5F10] disabled:opacity-60"
+        style={{ backgroundColor: "#7000E3" }}
       >
-        {loading ? "Enrolling…" : isPaid ? "Enroll now →" : "Enroll for free →"}
+        {loading ? "…" : label ?? (isPaid ? "Enroll now →" : "Enroll for free →")}
       </button>
       {error && (
         <p className="mt-2 text-sm text-red-600 text-center">{error}</p>

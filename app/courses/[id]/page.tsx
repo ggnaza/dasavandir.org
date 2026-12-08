@@ -4,6 +4,13 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { EnrollButton } from "./enroll-button";
 import { ModuleList } from "./module-list";
+import { cookies } from "next/headers";
+import { getLang } from "@/lib/i18n";
+import { getSiteTexts } from "@/lib/landing/site-texts-store";
+import { st } from "@/lib/landing/site-texts";
+import { Rich, plain } from "@/components/landing/rich";
+import { SiteHeader, SiteFooter, HeaderCta, headerLinkCls } from "@/components/landing/site-header";
+import { AEI, AeiMark, AeiPattern, AeiShape } from "@/components/landing/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -52,168 +59,125 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
     return `${h} hr ${m} min`;
   })();
 
+  const lang = getLang(cookies().get("lang")?.value);
+  const texts = await getSiteTexts();
+  const tx = (k: string) => plain(st(texts, k, lang));
+  const price = course.is_paid ? (course.price_amd ? `${course.price_amd.toLocaleString("en-US")} ֏` : tx("paid")) : tx("free");
+  // "modules" for many, "module" for one (English); Armenian keeps the same word after numbers.
+  const modulesWord = (n: number) => { const w = tx("modules"); return lang === "en" && n === 1 && w.endsWith("s") ? w.slice(0, -1) : w; };
+  const langLabel = course.language === "hy" ? tx("langHy") : tx("langEn");
+  const cardCls = "rounded-[28px] bg-white ring-1 ring-black/5";
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Nav */}
-      <div className="bg-white border-b sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="text-xl font-bold" style={{ color: "#EC5328" }}>Dasavandir</Link>
-          <div className="flex gap-3 text-sm items-center">
-            <Link href={user ? "/learn" : "/courses"} className="text-gray-600 hover:text-gray-900">← All courses</Link>
-            {!user && (
-              <Link href="/auth/signup" className="text-white px-4 py-1.5 rounded-lg font-medium" style={{ backgroundColor: "#EC5328" }}>
-                Get started
-              </Link>
+    <div className={`min-h-screen bg-[#F2F2F2] font-body text-[#272626] ${lang === "hy" ? "aei-hy" : ""}`}>
+      <SiteHeader lang={lang}>
+        <Link href={user ? "/learn" : "/courses"} className={headerLinkCls()}>{tx("backToCourses")}</Link>
+        {!user && <HeaderCta href={`/auth/signup?next=/courses/${course.id}`} label={tx("getStarted")} />}
+      </SiteHeader>
+
+      {/* Hero */}
+      <div className="relative overflow-hidden bg-[#272626]">
+        {course.cover_image_url && (
+          <>
+            <img src={course.cover_image_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60 grayscale" />
+            <div className="absolute inset-0 mix-blend-multiply" style={{ backgroundColor: AEI.purple, opacity: 0.6 }} />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#272626] via-[#272626]/40 to-transparent" />
+          </>
+        )}
+        {!course.cover_image_url && <AeiPattern color="#FFFFFF" opacity={0.06} id="course-hero-pattern" />}
+        <AeiShape kind="hex" className="pointer-events-none absolute -right-16 -top-10 h-80 w-80 opacity-30" color={AEI.orange} strokeWidth={2} />
+        <div className="relative mx-auto max-w-7xl px-6 pb-14 pt-20 lg:pr-[26rem]">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <span className="rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider text-white" style={{ backgroundColor: course.is_paid ? AEI.orange : AEI.purple }}>{price}</span>
+            {course.category && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85 ring-1 ring-white/15">{course.category}</span>}
+            {course.language && (
+              <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85 ring-1 ring-white/15">
+                {langLabel}
+              </span>
             )}
+          </div>
+          <h1 className="text-4xl font-black leading-tight text-white sm:text-5xl">{course.title}</h1>
+          {course.description && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/75">{course.description}</p>}
+          <div className="mt-6 flex flex-wrap gap-6 text-sm font-bold uppercase tracking-wider text-white/70">
+            {lessonCount > 0 && <span>{lessonCount} {modulesWord(lessonCount)}</span>}
+            {displayHours && <span>⏱ {displayHours}</span>}
           </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-10 lg:flex lg:gap-10 lg:items-start">
-
-        {/* Main content */}
-        <div className="flex-1 min-w-0">
-
-          {/* Hero */}
-          <div className="bg-white rounded-2xl border overflow-hidden mb-6">
-            {course.cover_image_url ? (
-              <img src={course.cover_image_url} alt={course.title} className="w-full h-56 object-cover" />
-            ) : (
-              <div className="w-full h-56 flex items-center justify-center text-6xl" style={{ backgroundColor: "#323131" }}>🎓</div>
-            )}
-            <div className="p-8">
-              <div className="flex flex-wrap items-center gap-2 mb-3">
-                {course.category && (
-                  <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">{course.category}</span>
-                )}
-                {course.is_paid ? (
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-700">
-                    {course.price_amd ? `${course.price_amd.toLocaleString()} ֏` : "Paid"}
-                  </span>
-                ) : (
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700">Free</span>
-                )}
-                {course.language && (
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">
-                    {course.language === "hy" ? "Հայերեն" : "English"}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-3xl font-bold text-gray-900 mb-4">{course.title}</h1>
-
-              {course.description && (
-                <p className="text-gray-600 leading-relaxed mb-5">{course.description}</p>
-              )}
-
-              <div className="flex flex-wrap gap-5 text-sm text-gray-500">
-                {lessonCount > 0 && (
-                  <span className="flex items-center gap-1.5">
-                    <span>📚</span> {lessonCount} module{lessonCount !== 1 ? "s" : ""}
-                  </span>
-                )}
-                {displayHours && (
-                  <span className="flex items-center gap-1.5">
-                    <span>⏱</span> {displayHours} to complete
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Outcomes */}
+      <div className="mx-auto max-w-7xl px-6 py-10 lg:flex lg:items-start lg:gap-10">
+        <div className="min-w-0 flex-1">
           {outcomes.length > 0 && (
-            <div className="bg-white rounded-2xl border p-6 mb-6">
-              <h2 className="font-bold text-gray-900 mb-4">What you'll achieve</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={`${cardCls} mb-6 p-8`}>
+              <h2 className="font-display text-4xl uppercase leading-none"><Rich text={st(texts, "outcomesTitle", lang)} /></h2>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {outcomes.map((outcome, i) => (
-                  <div key={i} className="flex items-start gap-2.5">
-                    <span className="text-green-500 font-bold text-sm mt-0.5 shrink-0">✓</span>
-                    <span className="text-sm text-gray-700">{outcome}</span>
+                  <div key={i} className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-white" style={{ backgroundColor: i % 2 ? AEI.orange : AEI.purple }}>✓</span>
+                    <span className="text-sm leading-relaxed text-[#272626]/80">{outcome}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Modules (expandable) */}
           {lessons && lessons.length > 0 && (
-            <div className="bg-white rounded-2xl border overflow-hidden mb-6">
-              <div className="px-6 py-4 border-b">
-                <h2 className="font-bold text-gray-900">Course modules</h2>
-                <p className="text-sm text-gray-500 mt-0.5">{lessonCount} module{lessonCount !== 1 ? "s" : ""}</p>
+            <div className={`${cardCls} mb-6 overflow-hidden`}>
+              <div className="border-b px-8 py-6">
+                <h2 className="font-display text-4xl uppercase leading-none"><Rich text={st(texts, "modulesTitle", lang)} /></h2>
+                <p className="mt-1 text-sm text-[#272626]/55">{lessonCount} {modulesWord(lessonCount)}</p>
               </div>
               <ModuleList lessons={lessons} courseId={course.id} isEnrolled={isEnrolled} />
             </div>
           )}
         </div>
 
-        {/* Sticky CTA sidebar */}
-        <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-24 mt-6 lg:mt-0">
-          <div className="bg-white rounded-2xl border p-6 shadow-sm">
-            <div className="text-center mb-4">
-              {course.is_paid ? (
-                <p className="text-2xl font-bold text-gray-900">
-                  {course.price_amd ? `${course.price_amd.toLocaleString()} ֏` : "Paid"}
-                </p>
+        {/* Sticky purchase card — overlaps the hero on desktop */}
+        <aside className="mt-6 w-full shrink-0 lg:sticky lg:top-24 lg:-mt-64 lg:w-[22rem]">
+          <div className="relative overflow-hidden rounded-[28px] bg-white p-7 shadow-[0_40px_80px_-30px_rgba(39,38,38,.45)] ring-1 ring-black/5">
+            <AeiMark className="mb-5 h-5 w-auto" color={AEI.purple} strokeWidth={9} />
+            <p className="font-display text-6xl leading-none" style={{ color: course.is_paid ? AEI.ink : AEI.purple }}>{price}</p>
+            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#272626]/50">{course.is_paid ? tx("oneTime") : tx("freeForever")}</p>
+
+            <div className="mt-6">
+              {user ? (
+                isEnrolled ? (
+                  <Link
+                    href={`/learn/courses/${course.id}`}
+                    className="block w-full rounded-full px-6 py-4 text-center text-sm font-black uppercase tracking-wider text-white transition-colors hover:bg-[#EF5F10]"
+                    style={{ backgroundColor: AEI.purple }}
+                  >{tx("continueLearning")}</Link>
+                ) : (
+                  <EnrollButton courseId={course.id} isPaid={!!course.is_paid} label={course.is_paid ? tx("enrollPaid") : tx("enrollFree")} />
+                )
               ) : (
-                <p className="text-2xl font-bold text-green-600">Free</p>
+                <div className="space-y-3">
+                  <Link
+                    href={`/auth/signup?next=/courses/${course.id}`}
+                    className="block w-full rounded-full px-6 py-4 text-center text-sm font-black uppercase tracking-wider text-white shadow-[0_12px_30px_-10px_rgba(112,0,227,.7)] transition-all hover:-translate-y-0.5 hover:bg-[#EF5F10]"
+                    style={{ backgroundColor: AEI.purple }}
+                  >
+                    {course.is_paid ? tx("enrollPaid") : tx("enrollFree")}
+                  </Link>
+                  <p className="text-center text-xs text-[#272626]/50">
+                    <Rich text={st(texts, "createAccountHint", lang)} />{" "}
+                    <Link href={`/auth/login?next=/courses/${course.id}`} className="font-bold underline hover:text-[#7000E3]">{tx("signInLink")}</Link>
+                  </p>
+                </div>
               )}
             </div>
 
-            {user ? (
-              isEnrolled ? (
-                <Link
-                  href={`/learn/courses/${course.id}`}
-                  className="block w-full text-center text-white px-6 py-3 rounded-xl font-semibold text-sm"
-                  style={{ backgroundColor: "#EC5328" }}
-                >
-                  Continue learning →
-                </Link>
-              ) : (
-                <EnrollButton courseId={course.id} isPaid={!!course.is_paid} />
-              )
-            ) : (
-              <div className="space-y-2">
-                <Link
-                  href={`/auth/login?next=/courses/${course.id}`}
-                  className="block w-full text-center text-white px-6 py-3 rounded-xl font-semibold text-sm"
-                  style={{ backgroundColor: "#EC5328" }}
-                >
-                  {course.is_paid ? "Enroll now" : "Start for free"} →
-                </Link>
-                <p className="text-center text-xs text-gray-400">
-                  <Link href={`/auth/signup?next=/courses/${course.id}`} className="underline hover:text-gray-600">Create an account</Link> or sign in to enrol
-                </p>
-              </div>
-            )}
-
-            <div className="mt-4 pt-4 border-t space-y-2.5 text-sm text-gray-600">
-              {lessonCount > 0 && (
-                <div className="flex items-center gap-2">
-                  <span>📚</span> <span>{lessonCount} module{lessonCount !== 1 ? "s" : ""}</span>
-                </div>
-              )}
-              {displayHours && (
-                <div className="flex items-center gap-2">
-                  <span>⏱</span> <span>{displayHours} to complete</span>
-                </div>
-              )}
-              {course.language && (
-                <div className="flex items-center gap-2">
-                  <span>🌐</span>
-                  <span>{course.language === "hy" ? "Armenian" : "English"}</span>
-                </div>
-              )}
-              {course.category && (
-                <div className="flex items-center gap-2">
-                  <span>📁</span> <span>{course.category}</span>
-                </div>
-              )}
+            <div className="mt-6 space-y-3 border-t pt-5 text-sm text-[#272626]/70">
+              {lessonCount > 0 && <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {lessonCount} {modulesWord(lessonCount)}</div>}
+              {displayHours && <div className="flex items-center gap-3"><AeiShape kind="square" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> {displayHours} {tx("toComplete")}</div>}
+              {course.language && <div className="flex items-center gap-3"><AeiShape kind="hex" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {langLabel}</div>}
+              <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> <Rich text={st(texts, "perkTutor", lang)} /></div>
             </div>
           </div>
         </aside>
       </div>
+
+      <SiteFooter lang={lang} texts={texts} />
     </div>
   );
 }

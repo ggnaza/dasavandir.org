@@ -1,10 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Turnstile } from "@marsidev/react-turnstile";
 import { createClient } from "@/lib/supabase/client";
 import { oauthCallbackUrl } from "@/lib/auth/oauth-redirect";
+
+/** A safe relative ?next= (e.g. back to the course being bought). Never an absolute / protocol-relative URL. */
+function safeNext(): string | null {
+  if (typeof window === "undefined") return null;
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
+
 
 export default function SignupPage() {
   const router = useRouter();
@@ -18,6 +26,12 @@ export default function SignupPage() {
   const [emailSent, setEmailSent] = useState(false);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const supabase = createClient();
+  // Read ?next= after mount (not during render) so server and client HTML match.
+  const [loginHref, setLoginHref] = useState("/auth/login");
+  useEffect(() => {
+    const next = safeNext();
+    if (next) setLoginHref(`/auth/login?next=${encodeURIComponent(next)}`);
+  }, []);
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +67,7 @@ export default function SignupPage() {
     if (needsConfirmation) {
       setEmailSent(true);
     } else {
-      router.push("/learn");
+      router.push(safeNext() ?? "/learn");
       router.refresh();
     }
   }
@@ -64,7 +78,7 @@ export default function SignupPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: oauthCallbackUrl(),
+        redirectTo: oauthCallbackUrl(safeNext()),
       },
     });
     if (error) {
@@ -92,7 +106,7 @@ export default function SignupPage() {
           </p>
           <p className="text-sm text-gray-500">
             Already confirmed?{" "}
-            <Link href="/auth/login" className="text-brand-600 hover:underline font-medium">
+            <Link href={loginHref} className="text-brand-600 hover:underline font-medium">
               Sign in
             </Link>
           </p>
@@ -195,7 +209,7 @@ export default function SignupPage() {
         </button>
         <p className="text-center mt-4 text-sm text-gray-600">
           Already have an account?{" "}
-          <Link href="/auth/login" className="text-brand-600 hover:underline">
+          <Link href={loginHref} className="text-brand-600 hover:underline">
             Sign in
           </Link>
         </p>

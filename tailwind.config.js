@@ -6,7 +6,17 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Bebas Neue"', '"Noto Sans Armenian"', "Impact", "Arial Black", "sans-serif"],
+        body: ["Lato", '"Noto Sans Armenian"', "Arial", "sans-serif"],
+      },
       colors: {
+        aei: {
+          ink: "#272626",
+          purple: "#7000E3",
+          orange: "#EF5F10",
+          paper: "#F2F2F2",
+        },
         brand: {
           50: "#eff6ff",
           500: "#3b82f6",
