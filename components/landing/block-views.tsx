@@ -2,15 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { Block, Localized, Button as BlockButton } from "@/lib/landing/blocks";
+import type { Block, Localized, Button as BlockButton, PhotoStyle, PhotoFocus } from "@/lib/landing/blocks";
 import type { Lang } from "@/lib/i18n";
 import { pickCourses, type CoursePreview } from "@/lib/landing/course-preview";
+import { Rich, plain } from "./rich";
+import { DEFAULT_SITE_TEXTS, st, type SiteTexts } from "@/lib/landing/site-texts";
 import { AEI, AeiMark, AeiPattern, AeiShape, SHAPES, SHAPE_CROP } from "./brand";
 
 /** Pick the string for the active language. */
 function t(v: Localized | undefined, lang: Lang): string {
   if (!v) return "";
   return v[lang] ?? v.en ?? "";
+}
+
+/** The same text, rendered with its **bold** / *italic* / ==highlight== / [link](url) formatting. */
+function r(v: Localized | undefined, lang: Lang) {
+  return <Rich text={t(v, lang)} />;
 }
 
 /**
@@ -48,15 +55,14 @@ export interface Ctx {
   onAuth: (tab: AuthTab) => void;
   /** Published public/paid courses, newest first — the pool the "Featured courses" section picks from. */
   courses?: CoursePreview[];
+  /** Site-wide texts (course-card labels etc.). Defaults when absent. */
+  texts?: SiteTexts;
   /** True inside the admin editor preview: show placeholders instead of hiding empty sections. */
   editing?: boolean;
 }
 
+/** Admin-preview-only hint (never shown to visitors). */
 const UI = {
-  free: { en: "Free", hy: "Անվճար" },
-  paid: { en: "Paid", hy: "Վճարովի" },
-  hy: { en: "Armenian", hy: "Հայերեն" },
-  en: { en: "English", hy: "Անգլերեն" },
   noCourses: { en: "Pick courses for this section in the editor.", hy: "Ընտրեք դասընթացներ խմբագրիչում։" },
 } satisfies Record<string, Localized>;
 
@@ -119,7 +125,7 @@ function CountUp({ value }: { value: string }) {
 }
 
 function BlockButtonEl({ btn, ctx, className, style }: { btn: BlockButton; ctx: Ctx; className: string; style?: React.CSSProperties }) {
-  const label = t(btn.label, ctx.lang);
+  const label = plain(t(btn.label, ctx.lang));
   if (!label) return null;
   if (btn.action === "signup") return <button type="button" onClick={() => ctx.onAuth("signup")} className={className} style={style}>{label}</button>;
   if (btn.action === "login") return <button type="button" onClick={() => ctx.onAuth("login")} className={className} style={style}>{label}</button>;
@@ -133,15 +139,28 @@ function BlockButtonEl({ btn, ctx, className, style }: { btn: BlockButton; ctx: 
 }
 
 /** A photo cropped to an AEI shape: B&W with a brand-colour tint; colour returns on hover. */
-function ShapePhoto({ src, shape, tint, className = "" }: { src: string; shape: (typeof SHAPES)[number]; tint: string; className?: string }) {
+const FOCUS: Record<PhotoFocus, string> = { center: "50% 50%", top: "50% 15%", bottom: "50% 85%", left: "15% 50%", right: "85% 50%" };
+
+/** Photo classes + overlay for a section's chosen photo style (AEI tint, B&W, or full colour). */
+function photoLook(style: PhotoStyle | undefined) {
+  const st = style ?? "tint";
+  return {
+    imgClass: st === "color" ? "aei-photo-color" : "aei-photo",
+    showTint: st === "tint",
+  };
+}
+
+/** A photo cropped to an AEI shape. Style: B&W + brand tint (default), B&W, or colour. */
+function ShapePhoto({ src, shape, tint, className = "", style, focus }: { src: string; shape: (typeof SHAPES)[number]; tint: string; className?: string; style?: PhotoStyle; focus?: PhotoFocus }) {
   const [failed, setFailed] = useState(false);
+  const look = photoLook(style);
   return (
     <div className={`group relative overflow-hidden ${className}`} style={{ ...SHAPE_CROP[shape], backgroundColor: tint }}>
       {src && !failed ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded / external URLs */}
-          <img src={src} alt="" onError={() => setFailed(true)} className="aei-photo absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-30" style={{ backgroundColor: tint, opacity: 0.55 }} />
+          <img src={src} alt="" onError={() => setFailed(true)} className={`${look.imgClass} absolute inset-0 h-full w-full object-cover`} style={{ objectPosition: FOCUS[focus ?? "center"] }} />
+          {look.showTint && <div className="absolute inset-0 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-30" style={{ backgroundColor: tint, opacity: 0.55 }} />}
         </>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center">
@@ -178,18 +197,18 @@ function HeroBlock({ data, ctx }: { data: Extract<Block, { type: "hero" }>["data
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" style={{ backgroundColor: AEI.orange }} />
                 <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: AEI.orange }} />
               </span>
-              {t(data.tag, ctx.lang)}
+              {r(data.tag, ctx.lang)}
             </div>
           )}
           <h1 className={`aei-reveal font-display uppercase ${ctx.lang === "hy" ? "text-[clamp(2.6rem,5.6vw,5.5rem)] leading-[0.98]" : "text-[clamp(3.6rem,9vw,8.75rem)] leading-[0.86]"}`} style={{ color: fg, transitionDelay: "80ms" }}>
-            {t(data.title, ctx.lang)}
+            {r(data.title, ctx.lang)}
             {t(data.titleAccent, ctx.lang) && (
-              <span className="block" style={{ color: accent === bg ? AEI.orange : accent }}>{t(data.titleAccent, ctx.lang)}</span>
+              <span className="block" style={{ color: accent === bg ? AEI.orange : accent }}>{r(data.titleAccent, ctx.lang)}</span>
             )}
           </h1>
           {t(data.desc, ctx.lang) && (
             <p className="aei-reveal mt-8 max-w-xl text-lg leading-relaxed" style={{ color: dark ? "rgba(242,242,242,.75)" : "rgba(39,38,38,.75)", transitionDelay: "160ms" }}>
-              {t(data.desc, ctx.lang)}
+              {r(data.desc, ctx.lang)}
             </p>
           )}
           <div className="aei-reveal mt-10 flex flex-wrap gap-4" style={{ transitionDelay: "240ms" }}>
@@ -212,19 +231,19 @@ function HeroBlock({ data, ctx }: { data: Extract<Block, { type: "hero" }>["data
           <AeiShape kind="circle" className="aei-spin absolute inset-[-6%] h-[112%] w-[112%] opacity-25" color={dark ? "#FFFFFF" : AEI.ink} strokeWidth={1} />
           <div className="aei-float absolute left-0 top-[6%] w-[58%]">
             <div className="rounded-full p-1.5" style={{ border: `3px solid ${AEI.orange}` }}>
-              <ShapePhoto src={images[0] ?? ""} shape="circle" tint={accent} className="aspect-square w-full" />
+              <ShapePhoto src={images[0] ?? ""} style={data.photoStyle} focus={data.photoFocus} shape="circle" tint={accent} className="aspect-square w-full" />
             </div>
           </div>
           <div className="aei-float-slow absolute right-0 top-0 w-[40%]">
-            <ShapePhoto src={images[1] ?? ""} shape="square" tint={AEI.orange} className="aspect-square w-full" />
+            <ShapePhoto src={images[1] ?? ""} style={data.photoStyle} focus={data.photoFocus} shape="square" tint={AEI.orange} className="aspect-square w-full" />
           </div>
           <div className="aei-float absolute bottom-0 right-[8%] w-[48%]" style={{ animationDelay: "-1.5s" }}>
-            <ShapePhoto src={images[2] ?? ""} shape="hex" tint={accent} className="aspect-[1.1] w-full" />
+            <ShapePhoto src={images[2] ?? ""} style={data.photoStyle} focus={data.photoFocus} shape="hex" tint={accent} className="aspect-[1.1] w-full" />
           </div>
           {badge && (
             <div className="absolute bottom-[14%] left-[2%] flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 shadow-2xl backdrop-blur-xl">
               <span className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-black text-white" style={{ backgroundColor: AEI.orange }}>AI</span>
-              <span className="max-w-[12rem] text-sm font-bold leading-tight" style={{ color: fg }}>{badge}</span>
+              <span className="max-w-[12rem] text-sm font-bold leading-tight" style={{ color: fg }}><Rich text={badge} /></span>
             </div>
           )}
         </div>
@@ -240,7 +259,7 @@ function HeroBlock({ data, ctx }: { data: Extract<Block, { type: "hero" }>["data
 // ── Marquee ───────────────────────────────────────────────────────────────────
 
 function MarqueeBlock({ data, ctx }: { data: Extract<Block, { type: "marquee" }>["data"]; ctx: Ctx }) {
-  const items = data.items.map((i) => t(i, ctx.lang)).filter(Boolean);
+  const items = data.items.map((i) => plain(t(i, ctx.lang))).filter(Boolean);
   if (items.length === 0) return null;
   const color = c(data.textColor);
   const row = (key: string) => (
@@ -268,7 +287,8 @@ function formatAmd(n: number) {
   return `${n.toLocaleString("en-US")} ֏`;
 }
 
-function CourseCard({ course, ctx, cta, index }: { course: CoursePreview; ctx: Ctx; cta: string; index: number }) {
+function CourseCard({ course, ctx, cta, index, photoStyle, photoFocus }: { course: CoursePreview; ctx: Ctx; cta: string; index: number; photoStyle?: PhotoStyle; photoFocus?: PhotoFocus }) {
+  const look = photoLook(photoStyle);
   const shape = SHAPES[index % 3];
   const tint = index % 2 === 0 ? AEI.purple : AEI.orange;
   return (
@@ -281,8 +301,8 @@ function CourseCard({ course, ctx, cta, index }: { course: CoursePreview; ctx: C
         {course.cover_image_url ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
-            <img src={course.cover_image_url} alt="" className="aei-photo absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-0" style={{ backgroundColor: tint, opacity: 0.45 }} />
+            <img src={course.cover_image_url} alt="" className={`${look.imgClass} absolute inset-0 h-full w-full object-cover`} style={{ objectPosition: FOCUS[photoFocus ?? "center"] }} />
+            {look.showTint && <div className="absolute inset-0 mix-blend-multiply transition-opacity duration-700 group-hover:opacity-0" style={{ backgroundColor: tint, opacity: 0.45 }} />}
           </>
         ) : (
           <div className="absolute inset-0" style={{ backgroundColor: tint }}>
@@ -292,11 +312,11 @@ function CourseCard({ course, ctx, cta, index }: { course: CoursePreview; ctx: C
         <AeiShape kind={shape} className="absolute -bottom-6 -right-6 h-24 w-24 transition-transform duration-700 group-hover:rotate-45" color="#FFFFFF" strokeWidth={2} />
         <div className="absolute left-4 top-4 flex gap-2">
           <span className="rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow" style={{ backgroundColor: course.is_paid ? AEI.orange : AEI.purple }}>
-            {course.is_paid ? (course.price_amd ? formatAmd(course.price_amd) : t(UI.paid, ctx.lang)) : t(UI.free, ctx.lang)}
+            {course.is_paid ? (course.price_amd ? formatAmd(course.price_amd) : plain(st(ctx.texts ?? DEFAULT_SITE_TEXTS, "paid", ctx.lang))) : plain(st(ctx.texts ?? DEFAULT_SITE_TEXTS, "free", ctx.lang))}
           </span>
           {course.language && (
             <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#272626] backdrop-blur">
-              {course.language === "hy" ? t(UI.hy, ctx.lang) : t(UI.en, ctx.lang)}
+              {course.language === "hy" ? plain(st(ctx.texts ?? DEFAULT_SITE_TEXTS, "langHy", ctx.lang)) : plain(st(ctx.texts ?? DEFAULT_SITE_TEXTS, "langEn", ctx.lang))}
             </span>
           )}
         </div>
@@ -326,8 +346,8 @@ function CoursesBlock({ data, ctx }: { data: Extract<Block, { type: "courses" }>
         <div className="mb-14 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="aei-reveal max-w-2xl">
             <AeiMark className="mb-5 h-6 w-auto" color={AEI.orange} strokeWidth={9} />
-            {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-            {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/70" : "text-[#272626]/65"}`}>{t(data.subtitle, ctx.lang)}</p>}
+            {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+            {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/70" : "text-[#272626]/65"}`}>{r(data.subtitle, ctx.lang)}</p>}
           </div>
           <BlockButtonEl
             btn={data.viewAll}
@@ -336,11 +356,11 @@ function CoursesBlock({ data, ctx }: { data: Extract<Block, { type: "courses" }>
           />
         </div>
         {list.length === 0 ? (
-          <div className="rounded-3xl border-2 border-dashed border-[#272626]/20 p-12 text-center text-sm text-[#272626]/50">{t(UI.noCourses, ctx.lang)}</div>
+          <div className="rounded-3xl border-2 border-dashed border-[#272626]/20 p-12 text-center text-sm text-[#272626]/50">{r(UI.noCourses, ctx.lang)}</div>
         ) : (
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((course, i) => (
-              <CourseCard key={course.id} course={course} ctx={ctx} cta={t(data.cardCta, ctx.lang)} index={i} />
+              <CourseCard key={course.id} course={course} ctx={ctx} cta={plain(t(data.cardCta, ctx.lang))} index={i} photoStyle={data.photoStyle} photoFocus={data.photoFocus} />
             ))}
           </div>
         )}
@@ -364,8 +384,8 @@ function StatsBlock({ data, ctx }: { data: Extract<Block, { type: "stats" }>["da
         <div className="relative mx-auto mb-16 flex max-w-7xl flex-col gap-8 px-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="aei-reveal max-w-3xl">
             <AeiMark className="mb-5 h-6 w-auto" color={dark ? "#FFFFFF" : AEI.purple} strokeWidth={9} />
-            {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-            {t(data.desc, ctx.lang) && <p className={`mt-5 text-lg leading-relaxed ${dark ? "text-white/80" : "text-[#272626]/70"}`}>{t(data.desc, ctx.lang)}</p>}
+            {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+            {t(data.desc, ctx.lang) && <p className={`mt-5 text-lg leading-relaxed ${dark ? "text-white/80" : "text-[#272626]/70"}`}>{r(data.desc, ctx.lang)}</p>}
           </div>
           {data.button && (
             <BlockButtonEl
@@ -379,8 +399,8 @@ function StatsBlock({ data, ctx }: { data: Extract<Block, { type: "stats" }>["da
       <div className={`relative mx-auto grid max-w-7xl grid-cols-2 gap-y-12 px-6 ${STAT_COLS[Math.min(Math.max(data.items.length, 2), 4)]}`}>
         {data.items.map((s, i) => (
           <div key={i} className={`aei-reveal px-4 sm:px-8 ${i > 0 ? "lg:border-l" : ""} ${dark ? "border-white/20" : "border-[#272626]/15"}`} style={{ transitionDelay: `${i * 90}ms` }}>
-            <p className={`font-display text-6xl leading-none sm:text-7xl lg:text-8xl ${dark ? "text-white" : "text-[#272626]"}`}><CountUp value={t(s.number, ctx.lang)} /></p>
-            <p className={`mt-3 max-w-[14rem] text-sm font-bold uppercase leading-snug tracking-wider ${dark ? "text-white/75" : "text-[#272626]/65"}`}>{t(s.label, ctx.lang)}</p>
+            <p className={`font-display text-6xl leading-none sm:text-7xl lg:text-8xl ${dark ? "text-white" : "text-[#272626]"}`}><CountUp value={plain(t(s.number, ctx.lang))} /></p>
+            <p className={`mt-3 max-w-[14rem] text-sm font-bold uppercase leading-snug tracking-wider ${dark ? "text-white/75" : "text-[#272626]/65"}`}>{r(s.label, ctx.lang)}</p>
           </div>
         ))}
       </div>
@@ -399,8 +419,8 @@ function StepsBlock({ data, ctx }: { data: Extract<Block, { type: "steps" }>["da
       <div className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl" style={{ backgroundColor: AEI.purple, opacity: 0.25 }} />
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="aei-reveal mx-auto mb-16 max-w-2xl text-center">
-          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{t(data.subtitle, ctx.lang)}</p>}
+          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{r(data.subtitle, ctx.lang)}</p>}
         </div>
         <div className="relative grid gap-6 md:grid-cols-3">
           <div className={`pointer-events-none absolute left-[16%] right-[16%] top-14 hidden h-px md:block ${dark ? "bg-white/15" : "bg-[#272626]/15"}`} />
@@ -413,8 +433,8 @@ function StepsBlock({ data, ctx }: { data: Extract<Block, { type: "steps" }>["da
                   <AeiShape kind={shape} className="absolute inset-0 h-full w-full transition-transform duration-700 group-hover:rotate-12 group-hover:scale-105" color={accent} strokeWidth={3} />
                   <span className={`font-display text-6xl leading-none ${dark ? "text-white" : "text-[#272626]"}`}>{String(i + 1).padStart(2, "0")}</span>
                 </div>
-                <h3 className={`text-2xl font-black ${dark ? "text-white" : "text-[#272626]"}`}>{t(s.title, ctx.lang)}</h3>
-                <p className={`mt-3 leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{t(s.desc, ctx.lang)}</p>
+                <h3 className={`text-2xl font-black ${dark ? "text-white" : "text-[#272626]"}`}>{r(s.title, ctx.lang)}</h3>
+                <p className={`mt-3 leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{r(s.desc, ctx.lang)}</p>
               </div>
             );
           })}
@@ -434,8 +454,8 @@ function FeaturesBlock({ data, ctx }: { data: Extract<Block, { type: "features" 
     <section ref={ref} className="relative py-24 sm:py-32" style={{ backgroundColor: bg }}>
       <div className="mx-auto max-w-7xl px-6">
         <div className="aei-reveal mb-14 max-w-3xl">
-          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{t(data.subtitle, ctx.lang)}</p>}
+          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{r(data.subtitle, ctx.lang)}</p>}
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.cards.map((f, i) => {
@@ -457,8 +477,8 @@ function FeaturesBlock({ data, ctx }: { data: Extract<Block, { type: "features" 
                   <AeiShape kind={shape} className="absolute inset-0 h-full w-full" color={hero ? "#FFFFFF" : color} strokeWidth={2.5} />
                   <span className="text-lg font-black" style={{ color: hero ? "#FFFFFF" : color }}>{f.icon}</span>
                 </div>
-                <h3 className={`relative font-black ${hero ? "text-3xl text-white lg:mt-24" : `text-xl ${dark ? "text-white" : "text-[#272626]"}`}`}>{t(f.title, ctx.lang)}</h3>
-                <p className={`relative mt-3 leading-relaxed ${hero ? "text-lg text-white/85" : `text-sm ${dark ? "text-white/60" : "text-[#272626]/60"}`}`}>{t(f.desc, ctx.lang)}</p>
+                <h3 className={`relative font-black ${hero ? "text-3xl text-white lg:mt-24" : `text-xl ${dark ? "text-white" : "text-[#272626]"}`}`}>{r(f.title, ctx.lang)}</h3>
+                <p className={`relative mt-3 leading-relaxed ${hero ? "text-lg text-white/85" : `text-sm ${dark ? "text-white/60" : "text-[#272626]/60"}`}`}>{r(f.desc, ctx.lang)}</p>
               </div>
             );
           })}
@@ -483,19 +503,19 @@ function AboutBlock({ data, ctx }: { data: Extract<Block, { type: "about" }>["da
           {t(data.eyebrow, ctx.lang) && (
             <p className="aei-reveal mb-5 inline-flex items-center gap-3 text-xs font-black uppercase tracking-[0.25em]" style={{ color: AEI.orange }}>
               <span className="h-px w-10" style={{ backgroundColor: AEI.orange }} />
-              {t(data.eyebrow, ctx.lang)}
+              {r(data.eyebrow, ctx.lang)}
             </p>
           )}
           <h2 className={`aei-reveal font-display uppercase ${ctx.lang === "hy" ? "text-[clamp(2.4rem,4.6vw,4.25rem)] leading-[1.02]" : "text-[clamp(3rem,6.4vw,6rem)] leading-[0.9]"} ${fg}`}>
-            {t(data.title, ctx.lang)}
-            {t(data.titleAccent, ctx.lang) && <span className="block" style={{ color: AEI.purple }}>{t(data.titleAccent, ctx.lang)}</span>}
+            {r(data.title, ctx.lang)}
+            {t(data.titleAccent, ctx.lang) && <span className="block" style={{ color: AEI.purple }}>{r(data.titleAccent, ctx.lang)}</span>}
           </h2>
-          {t(data.desc, ctx.lang) && <p className={`aei-reveal mt-7 max-w-2xl text-lg leading-relaxed ${muted}`} style={{ transitionDelay: "100ms" }}>{t(data.desc, ctx.lang)}</p>}
+          {t(data.desc, ctx.lang) && <p className={`aei-reveal mt-7 max-w-2xl text-lg leading-relaxed ${muted}`} style={{ transitionDelay: "100ms" }}>{r(data.desc, ctx.lang)}</p>}
         </div>
         <div className="aei-reveal relative mx-auto w-full max-w-md" style={{ transitionDelay: "150ms" }}>
           <AeiShape kind="hex" className="aei-spin absolute -inset-8 h-[calc(100%+4rem)] w-[calc(100%+4rem)] opacity-20" color={AEI.orange} strokeWidth={1.5} />
           <div className="rounded-[26%] p-2" style={{ border: `3px solid ${AEI.orange}` }}>
-            <ShapePhoto src={data.image} shape="square" tint={AEI.purple} className="aspect-square w-full" />
+            <ShapePhoto src={data.image} style={data.photoStyle} focus={data.photoFocus} shape="square" tint={AEI.purple} className="aspect-square w-full" />
           </div>
         </div>
       </div>
@@ -509,8 +529,8 @@ function AboutBlock({ data, ctx }: { data: Extract<Block, { type: "about" }>["da
                   <AeiShape kind={SHAPES[i % 3]} className="h-9 w-9 transition-transform duration-700 group-hover:rotate-45" color={accent} strokeWidth={3} />
                   <span className="font-display text-xl leading-none" style={{ color: accent }}>{String(i + 1).padStart(2, "0")}</span>
                 </div>
-                <h3 className={`font-display text-4xl uppercase leading-none ${fg}`}>{t(p.title, ctx.lang)}</h3>
-                <p className={`mt-3 text-sm leading-relaxed ${muted}`}>{t(p.desc, ctx.lang)}</p>
+                <h3 className={`font-display text-4xl uppercase leading-none ${fg}`}>{r(p.title, ctx.lang)}</h3>
+                <p className={`mt-3 text-sm leading-relaxed ${muted}`}>{r(p.desc, ctx.lang)}</p>
               </div>
             );
           })}
@@ -532,8 +552,8 @@ function PeopleBlock({ data, ctx }: { data: Extract<Block, { type: "people" }>["
       <div className="mx-auto max-w-7xl px-6">
         <div className="aei-reveal mb-16 max-w-3xl">
           <AeiMark className="mb-5 h-6 w-auto" color={AEI.orange} strokeWidth={9} />
-          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{t(data.subtitle, ctx.lang)}</p>}
+          {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+          {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{r(data.subtitle, ctx.lang)}</p>}
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
           {data.people.map((p, i) => {
@@ -543,11 +563,11 @@ function PeopleBlock({ data, ctx }: { data: Extract<Block, { type: "people" }>["
               <div key={i} className="aei-reveal group text-center" style={{ transitionDelay: `${(i % 4) * 90}ms` }}>
                 <div className="relative mx-auto w-full max-w-[240px]">
                   <AeiShape kind={shape} className="absolute -inset-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] opacity-0 transition-all duration-700 group-hover:rotate-6 group-hover:opacity-100" color={tint} strokeWidth={2} />
-                  <ShapePhoto src={p.photo} shape={shape} tint={tint} className="aspect-square w-full" />
+                  <ShapePhoto src={p.photo} style={data.photoStyle} focus={data.photoFocus ?? "top"} shape={shape} tint={tint} className="aspect-square w-full" />
                 </div>
-                <h3 className={`mt-6 text-lg font-black leading-tight ${dark ? "text-white" : "text-[#272626]"}`}>{t(p.name, ctx.lang)}</h3>
-                {t(p.role, ctx.lang) && <p className="mt-1 text-xs font-bold uppercase tracking-[0.15em]" style={{ color: tint }}>{t(p.role, ctx.lang)}</p>}
-                {t(p.bio, ctx.lang) && <p className={`mx-auto mt-3 max-w-[16rem] text-sm leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{t(p.bio, ctx.lang)}</p>}
+                <h3 className={`mt-6 text-lg font-black leading-tight ${dark ? "text-white" : "text-[#272626]"}`}>{r(p.name, ctx.lang)}</h3>
+                {t(p.role, ctx.lang) && <p className="mt-1 text-xs font-bold uppercase tracking-[0.15em]" style={{ color: tint }}>{r(p.role, ctx.lang)}</p>}
+                {t(p.bio, ctx.lang) && <p className={`mx-auto mt-3 max-w-[16rem] text-sm leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{r(p.bio, ctx.lang)}</p>}
               </div>
             );
           })}
@@ -570,8 +590,8 @@ function CtaBlock({ data, ctx }: { data: Extract<Block, { type: "cta" }>["data"]
       <AeiShape kind="square" className="aei-spin pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 opacity-15" color={dark ? "#FFFFFF" : AEI.ink} strokeWidth={2} />
       <AeiShape kind="hex" className="aei-float-slow pointer-events-none absolute -right-20 top-10 h-96 w-96 opacity-30" color={AEI.orange} strokeWidth={2} />
       <div className="relative z-10 mx-auto max-w-4xl px-6 text-center">
-        {t(data.title, ctx.lang) && <h2 className={`aei-reveal font-display uppercase ${ctx.lang === "hy" ? "text-[clamp(2.6rem,5.5vw,5rem)] leading-[1]" : "text-[clamp(3.5rem,8vw,7.5rem)] leading-[0.88]"} ${dark ? "text-white" : "text-[#272626]"}`}>{t(data.title, ctx.lang)}</h2>}
-        {t(data.desc, ctx.lang) && <p className={`aei-reveal mx-auto mt-6 max-w-2xl text-lg ${dark ? "text-white/80" : "text-[#272626]/70"}`} style={{ transitionDelay: "100ms" }}>{t(data.desc, ctx.lang)}</p>}
+        {t(data.title, ctx.lang) && <h2 className={`aei-reveal font-display uppercase ${ctx.lang === "hy" ? "text-[clamp(2.6rem,5.5vw,5rem)] leading-[1]" : "text-[clamp(3.5rem,8vw,7.5rem)] leading-[0.88]"} ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
+        {t(data.desc, ctx.lang) && <p className={`aei-reveal mx-auto mt-6 max-w-2xl text-lg ${dark ? "text-white/80" : "text-[#272626]/70"}`} style={{ transitionDelay: "100ms" }}>{r(data.desc, ctx.lang)}</p>}
         <div className="aei-reveal mt-10" style={{ transitionDelay: "200ms" }}>
           <BlockButtonEl
             btn={data.button}
@@ -608,8 +628,8 @@ function ImageBlock({ data, ctx }: { data: Extract<Block, { type: "image" }>["da
       <div className={data.width === "full" ? "px-0" : "mx-auto max-w-5xl px-6"}>
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary external/upload URLs, not build-time assets */}
-          <img src={data.src} alt={t(data.alt, ctx.lang)} className={`w-full ${data.width === "full" ? "" : "rounded-[28px]"}`} />
-          {t(data.caption, ctx.lang) && <figcaption className="mt-3 text-center text-sm text-[#272626]/60">{t(data.caption, ctx.lang)}</figcaption>}
+          <img src={data.src} alt={plain(t(data.alt, ctx.lang))} className={`w-full ${data.width === "full" ? "" : "rounded-[28px]"}`} />
+          {t(data.caption, ctx.lang) && <figcaption className="mt-3 text-center text-sm text-[#272626]/60">{r(data.caption, ctx.lang)}</figcaption>}
         </figure>
       </div>
     </section>

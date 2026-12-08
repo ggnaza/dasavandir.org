@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/language-toggle";
+import { DEFAULT_SITE_TEXTS, st, type SiteTexts } from "@/lib/landing/site-texts";
+import { plain } from "./rich";
 import { AeiLockup, AeiPattern, DasavandirLogo, DasavandirWordmark, AEI } from "./brand";
 
 /** AEI-branded header for the public course pages (catalog + course preview). */
@@ -27,16 +29,15 @@ export function HeaderCta({ href, label }: { href: string; label: string }) {
   );
 }
 
-const ORG = { en: "Armenia Education Initiative", hy: "Հայաստանի կրթական նախաձեռնություն" };
 
-export function SiteFooter({ lang }: { lang: Lang }) {
+export function SiteFooter({ lang, texts = DEFAULT_SITE_TEXTS }: { lang: Lang; texts?: SiteTexts }) {
   return (
     <footer className="relative overflow-hidden" style={{ backgroundColor: AEI.ink }}>
       <AeiPattern color="#FFFFFF" opacity={0.04} id="site-footer-pattern" />
       <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 py-12 sm:flex-row">
         <p><DasavandirWordmark className="text-4xl" /></p>
         <AeiLockup color="#FFFFFF" />
-        <p className="text-xs text-white/40">© {new Date().getFullYear()} {ORG[lang]}</p>
+        <p className="text-xs text-white/40">© {new Date().getFullYear()} {plain(st(texts, "footerOrg", lang))}</p>
       </div>
     </footer>
   );

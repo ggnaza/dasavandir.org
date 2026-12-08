@@ -70,7 +70,7 @@ export function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
   ];
 
   return (
-    <div className="rounded-xl border bg-white p-5">
+    <div id="menu" className="rounded-xl border bg-white p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold">Navigation &amp; footer links</h2>

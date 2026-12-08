@@ -2,6 +2,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getLang, translations } from "@/lib/i18n";
+import { getSiteTexts } from "@/lib/landing/site-texts-store";
+import { st } from "@/lib/landing/site-texts";
+import { Rich, plain } from "@/components/landing/rich";
 import { SiteHeader, SiteFooter, HeaderCta, headerLinkCls } from "@/components/landing/site-header";
 import { AEI, AeiMark, AeiPattern, AeiShape, SHAPES } from "@/components/landing/brand";
 
@@ -30,6 +33,8 @@ export default async function CourseCatalogPage({
 
   const uiLang = getLang(cookies().get("lang")?.value);
   const T = translations[uiLang];
+  const texts = await getSiteTexts();
+  const tx = (k: string) => plain(st(texts, k, uiLang));
 
   const filter = searchParams.filter ?? "all";
   const langFilter = searchParams.lang_filter ?? "all";
@@ -61,8 +66,8 @@ export default async function CourseCatalogPage({
   return (
     <div className={`min-h-screen bg-[#F2F2F2] font-body text-[#272626] ${uiLang === "hy" ? "aei-hy" : ""}`}>
       <SiteHeader lang={uiLang}>
-        <Link href="/auth/login" className={headerLinkCls()}>{T.signIn}</Link>
-        <HeaderCta href="/auth/signup" label={T.getStarted} />
+        <Link href="/auth/login" className={headerLinkCls()}>{tx("signIn")}</Link>
+        <HeaderCta href="/auth/signup" label={tx("getStarted")} />
       </SiteHeader>
 
       <div className="relative overflow-hidden bg-[#272626]">
@@ -70,8 +75,8 @@ export default async function CourseCatalogPage({
         <div className="pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full blur-3xl" style={{ backgroundColor: AEI.purple, opacity: 0.35 }} />
         <div className="relative mx-auto max-w-7xl px-6 pb-12 pt-16">
           <AeiMark className="mb-6 h-7 w-auto" color={AEI.orange} strokeWidth={9} />
-          <h1 className="font-display text-6xl uppercase leading-[0.9] text-white sm:text-8xl">{T.browseCourses}</h1>
-          <p className="mt-4 max-w-xl text-lg text-white/65">{T.browseCoursesSub}</p>
+          <h1 className="font-display text-6xl uppercase leading-[0.9] text-white sm:text-8xl"><Rich text={st(texts, "catalogTitle", uiLang)} /></h1>
+          <p className="mt-4 max-w-xl text-lg text-white/65"><Rich text={st(texts, "catalogSubtitle", uiLang)} /></p>
 
           <div className="mt-10 flex flex-wrap gap-6">
             <div className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10">
@@ -104,7 +109,7 @@ export default async function CourseCatalogPage({
 
       <div className="mx-auto max-w-7xl px-6 py-14">
         {filtered.length === 0 ? (
-          <p className="text-[#272626]/60">{T.noCourses}</p>
+          <p className="text-[#272626]/60"><Rich text={st(texts, "catalogEmpty", uiLang)} /></p>
         ) : (
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((course, i) => {
@@ -127,10 +132,10 @@ export default async function CourseCatalogPage({
                     <AeiShape kind={SHAPES[i % 3]} className="absolute -bottom-6 -right-6 h-24 w-24 transition-transform duration-700 group-hover:rotate-45" color="#FFFFFF" strokeWidth={2} />
                     <div className="absolute left-4 top-4 flex gap-2">
                       <span className="rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow" style={{ backgroundColor: course.is_paid ? AEI.orange : AEI.purple }}>
-                        {course.is_paid ? (course.price_amd ? `${course.price_amd.toLocaleString("en-US")} ֏` : T.paid) : T.free}
+                        {course.is_paid ? (course.price_amd ? `${course.price_amd.toLocaleString("en-US")} ֏` : tx("paid")) : tx("free")}
                       </span>
                       <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-[#272626]">
-                        {course.language === "en" ? T.languageEnglish : T.languageArmenian}
+                        {course.language === "en" ? tx("langEn") : tx("langHy")}
                       </span>
                     </div>
                   </div>
@@ -139,7 +144,7 @@ export default async function CourseCatalogPage({
                     {course.description && (
                       <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-[#272626]/60">{course.description}</p>
                     )}
-                    <p className="mt-6 text-sm font-black uppercase tracking-wider" style={{ color: AEI.purple }}>{T.viewCourse}</p>
+                    <p className="mt-6 text-sm font-black uppercase tracking-wider" style={{ color: AEI.purple }}>{tx("viewCourse")}</p>
                   </div>
                 </Link>
               );
@@ -148,7 +153,7 @@ export default async function CourseCatalogPage({
         )}
       </div>
 
-      <SiteFooter lang={uiLang} />
+      <SiteFooter lang={uiLang} texts={texts} />
     </div>
   );
 }
