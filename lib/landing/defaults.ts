@@ -130,7 +130,8 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
         name: L(en, hy),
         role: L(roleEn, roleHy),
         bio: L("", ""),
-        photo: "",
+        // Photos ship with the site: public/educators/<first-last>.jpg
+        photo: `/educators/${en.toLowerCase().replace(/ /g, "-")}.jpg`,
       })),
     },
   },

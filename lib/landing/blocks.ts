@@ -50,6 +50,9 @@ export type Button = z.infer<typeof button>;
  * visible when it is cropped into a shape.
  */
 // Optional so pages saved before these options existed stay valid; the renderer applies the defaults.
+/** An image: a full URL, or a file shipped with the site (e.g. "/educators/name.jpg"). */
+export const imageSrc = z.string().url().or(z.string().regex(/^\/[A-Za-z0-9._\-/]+$/)).or(z.literal(""));
+
 export const photoStyle = z.enum(["tint", "bw", "color"]).optional();
 export const photoFocus = z.enum(["center", "top", "bottom", "left", "right"]).optional();
 export type PhotoStyle = NonNullable<z.infer<typeof photoStyle>>;
@@ -172,7 +175,7 @@ export const peopleData = z.object({
   photoStyle,
   photoFocus,
   people: z
-    .array(z.object({ name: localized, role: localized, bio: localized.default({ en: "", hy: "" }), photo: z.string().url().or(z.literal("")).default("") }))
+    .array(z.object({ name: localized, role: localized, bio: localized.default({ en: "", hy: "" }), photo: imageSrc.default("") }))
     .max(24),
 });
 
