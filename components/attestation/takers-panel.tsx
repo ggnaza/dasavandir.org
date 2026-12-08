@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BulkInvite } from "@/components/attestation/bulk-invite";
 
 export interface TestChoice {
   id: string;
@@ -166,6 +167,8 @@ export function TakersPanel({ tests }: { tests: TestChoice[] }) {
           </button>
         </div>
       </div>
+
+      <BulkInvite tests={choices} onDone={load} />
 
       {result && (
         <div role="status" className="text-sm space-y-1">
