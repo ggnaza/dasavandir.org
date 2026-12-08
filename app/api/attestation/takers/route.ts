@@ -16,6 +16,8 @@ export const maxDuration = 60;
 const MAX_NEW_ACCOUNTS = 50;
 /** New accounts one manager may create per day (spam / sender-reputation ceiling). */
 const DAILY_NEW_ACCOUNTS = 300;
+/** Roster rows per request; the browser sends a long roster in batches (ADR-0013). */
+const MAX_ROWS_PER_REQUEST = 25;
 
 /**
  * Teachers invited to take tests (ADR-0011). A teacher has a `module_access`
@@ -59,18 +61,42 @@ export async function GET() {
   });
 }
 
-const addSchema = z.object({
-  emails: z.string().min(1).max(20000),
-  test_ids: z.array(z.string().uuid()).min(1, "Choose at least one subject").max(100),
-});
+const addSchema = z.union([
+  // Paste emails + choose subjects: everyone gets the same tests.
+  z.object({
+    emails: z.string().min(1).max(20000),
+    test_ids: z.array(z.string().uuid()).min(1, "Choose at least one subject").max(100),
+  }),
+  // Roster (ADR-0013): each teacher with their own name and tests. The browser sends batches.
+  z.object({
+    rows: z
+      .array(
+        z.object({
+          email: z.string().trim().max(320),
+          name: z.string().trim().max(200).nullable().optional(),
+          test_ids: z.array(z.string().uuid()).min(1, "Every row needs a subject").max(100),
+        }),
+      )
+      .min(1)
+      .max(MAX_ROWS_PER_REQUEST, `At most ${MAX_ROWS_PER_REQUEST} rows per request`),
+  }),
+]);
+
+/** One teacher to invite: email, optional roster name, tests. */
+interface Entry {
+  email: string;
+  name: string | null;
+  testIds: string[];
+}
 
 /**
- * Invite every pasted email to each chosen test, and email them.
- * - No account yet: one is created and the email carries a link that sets their
- *   password and opens their tests.
+ * Invite teachers to tests and email them (ADR-0011; per-row tests and names, ADR-0013).
+ * - No account yet: one is created (with the roster name) and the email carries a link
+ *   that sets their password and opens their tests.
  * - Invited but no password chosen yet: a fresh link (re-inviting fixes an expired or
  *   scanner-consumed link), at most once per 10 minutes.
  * - Active account: an email pointing to their tests.
+ * Each email lists only that teacher's subjects, with the time allowed when set.
  */
 export async function POST(req: Request) {
   const user = await getAttestationUser();
@@ -85,17 +111,49 @@ export async function POST(req: Request) {
   const input = addSchema.safeParse(parsed.body);
   if (!input.success) return jsonError(zodMessage(input.error), 400);
 
-  const { emails, invalid } = parseEmails(input.data.emails);
+  // Normalise both shapes into entries; a repeated email merges its tests.
+  const invalid: string[] = [];
+  const byEmail = new Map<string, Entry>();
+  const addEntry = (email: string, name: string | null, testIds: string[]) => {
+    const prev = byEmail.get(email);
+    if (prev) {
+      for (const t of testIds) if (!prev.testIds.includes(t)) prev.testIds.push(t);
+      if (!prev.name && name) prev.name = name;
+    } else byEmail.set(email, { email, name, testIds: Array.from(new Set(testIds)) });
+  };
+  if ("emails" in input.data) {
+    const pe = parseEmails(input.data.emails);
+    invalid.push(...pe.invalid);
+    for (const e of pe.emails) addEntry(e, null, input.data.test_ids);
+  } else {
+    for (const r of input.data.rows) {
+      const pe = parseEmails(r.email);
+      if (pe.emails.length !== 1) {
+        invalid.push(r.email);
+        continue;
+      }
+      addEntry(pe.emails[0]!, r.name?.trim() || null, r.test_ids);
+    }
+  }
+  const entries = Array.from(byEmail.values());
+  const emails = entries.map((x) => x.email);
   if (emails.length === 0) return jsonError("No email addresses found", 400);
   if (emails.length > 300) return jsonError("At most 300 emails at a time", 400);
 
   const admin = createAdminClient();
-  const testIds = Array.from(new Set(input.data.test_ids));
-  const { data: tests, error: testErr } = await admin.from("attestation_tests").select("id, subject").in("id", testIds).eq("status", "published");
+  const testIds = Array.from(new Set(entries.flatMap((x) => x.testIds)));
+  const { data: tests, error: testErr } = await admin
+    .from("attestation_tests")
+    .select("id, subject, time_limit_minutes")
+    .in("id", testIds)
+    .eq("status", "published");
   if (testErr) return jsonError(testErr.message, 500);
   if ((tests ?? []).length !== testIds.length) return jsonError("Only published tests can be chosen — refresh the page", 400);
-
-  const subjects = (tests ?? []).map((t) => t.subject as string);
+  // The email states the time allowed, so a teacher knows before opening the test.
+  const subjectLine = new Map(
+    (tests ?? []).map((t) => [t.id as string, t.time_limit_minutes ? `${t.subject} — ${t.time_limit_minutes} րոպե` : (t.subject as string)]),
+  );
+  const subjectsOf = (e: string) => byEmail.get(e)!.testIds.map((t) => subjectLine.get(t)!);
   const origin = inviteLinkOrigin(new URL(req.url).origin, process.env.NEXT_PUBLIC_SITE_URL);
 
   let found;
@@ -121,7 +179,7 @@ export async function POST(req: Request) {
           return;
         }
         try {
-          const acct = await createInvitedAccount(admin, e, origin);
+          const acct = await createInvitedAccount(admin, e, origin, byEmail.get(e)!.name);
           found.set(e, { id: acct.id, role: "learner" });
           links.set(e, acct.link);
           created.push(e);
@@ -158,7 +216,7 @@ export async function POST(req: Request) {
     // Always (re)write the member row: invitations without it would grant nothing,
     // e.g. after a manager was removed or a row was deleted elsewhere.
     memberRows.push({ user_id: p.id, module: "attestation", access: "member" });
-    const fresh = testIds.filter((t) => !existing.has(`${p.id}:${t}`));
+    const fresh = byEmail.get(e)!.testIds.filter((t) => !existing.has(`${p.id}:${t}`));
     if (fresh.length === 0) {
       already.push(e);
       continue;
@@ -175,6 +233,23 @@ export async function POST(req: Request) {
     const { error } = await admin.from("attestation_invites").upsert(inviteRows, { onConflict: "test_id,user_id", ignoreDuplicates: true });
     if (error) return jsonError(error.message, 500);
   }
+  // Roster names fill empty profile names only; an existing name is never overwritten.
+  // Only teachers invited here (managers and admins were skipped above).
+  const invitedNow = new Set([...added, ...already]);
+  const named = entries.filter((x) => x.name && invitedNow.has(x.email));
+  for (let i = 0; i < named.length; i += 10) {
+    await Promise.all(
+      named.slice(i, i + 10).map(async (x) => {
+        const { error } = await admin
+          .from("profiles")
+          .update({ full_name: x.name })
+          .eq("id", found.get(x.email)!.id)
+          .or("full_name.is.null,full_name.eq.");
+        if (error) console.error("[attestation invite] could not set name", error.message);
+      }),
+    );
+  }
+
   // Everyone invited gets an email — re-inviting is how a manager resends one.
   const toEmail = [...added, ...already];
   const recentlySent: string[] = [];
@@ -192,6 +267,7 @@ export async function POST(req: Request) {
             }
             if (st.pending) link = await freshSetPasswordLink(admin, e, origin);
           }
+          const subjects = subjectsOf(e);
           if (link) outbox.push(attestationInviteEmail({ to: e, subjects, url: link, newAccount: true }));
           else outbox.push(attestationInviteEmail({ to: e, subjects, url: `${origin}${ATTESTATION_LANDING}`, newAccount: false }));
         } catch (err) {
