@@ -73,21 +73,11 @@ export function DasavandirMark({ size = 40, tile = true }: { size?: number; tile
   );
 }
 
-const POWERED: Record<Lang, string> = { en: "powered by", hy: "ստեղծել է" };
-
-/** Header logo: Դasavandir wordmark with a compact "powered by AEI" lock-up. */
-export function DasavandirLogo({ lang, dark = true, compact = false }: { lang: Lang; dark?: boolean; compact?: boolean }) {
-  const fg = dark ? "#FFFFFF" : AEI.ink;
+/** Header logo: just the Դasavandir wordmark (the AEI lock-up lives in the footer). */
+export function DasavandirLogo({ dark = true }: { lang?: Lang; dark?: boolean }) {
   return (
-    <Link href="/" className="group flex items-center gap-3" aria-label="Dasavandir.org — powered by Armenia Education Initiative">
-      <DasavandirWordmark color={fg} className="text-[1.7rem]" />
-      {!compact && (
-        <span className="hidden items-center gap-2 whitespace-nowrap border-l pl-3 xl:flex" style={{ borderColor: dark ? "rgba(255,255,255,.2)" : "rgba(39,38,38,.15)" }}>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: dark ? "rgba(255,255,255,.55)" : "rgba(39,38,38,.55)" }}>{POWERED[lang]}</span>
-          <AeiMark className="h-4 w-auto transition-transform duration-500 group-hover:scale-110" color={dark ? "#FFFFFF" : AEI.ink} strokeWidth={9} />
-          <span className="font-display text-base leading-none tracking-wider" style={{ color: fg }}>AEI</span>
-        </span>
-      )}
+    <Link href="/" className="flex items-center" aria-label="Dasavandir.org — powered by Armenia Education Initiative">
+      <DasavandirWordmark color={dark ? "#FFFFFF" : AEI.ink} className="text-[1.7rem]" />
     </Link>
   );
 }
