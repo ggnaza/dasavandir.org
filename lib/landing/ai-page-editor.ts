@@ -2,7 +2,7 @@
 // words; Claude returns the whole updated list of sections, which is validated against the
 // same schema the editor saves with. Nothing is saved here — the admin reviews, then clicks Save.
 import Anthropic from "@anthropic-ai/sdk";
-import { anthropicApiKey } from "@/lib/ai-keys";
+const anthropicApiKey = () => process.env.ANTHROPIC_API_KEY;
 import { BLOCK_CATALOG, blockList, newBlock, type Block } from "./blocks";
 
 /** Newest model first; fall back if the account can't use it. */
