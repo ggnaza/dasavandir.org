@@ -555,22 +555,27 @@ function PeopleBlock({ data, ctx }: { data: Extract<Block, { type: "people" }>["
           {t(data.title, ctx.lang) && <h2 className={`font-display ${H2(ctx.lang)} uppercase leading-[0.95] ${dark ? "text-white" : "text-[#272626]"}`}>{r(data.title, ctx.lang)}</h2>}
           {t(data.subtitle, ctx.lang) && <p className={`mt-4 text-lg ${dark ? "text-white/65" : "text-[#272626]/65"}`}>{r(data.subtitle, ctx.lang)}</p>}
         </div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
-          {data.people.map((p, i) => {
-            const shape = SHAPES[i % 3];
-            const tint = i % 2 === 0 ? AEI.purple : AEI.orange;
-            return (
-              <div key={i} className="aei-reveal group text-center" style={{ transitionDelay: `${(i % 4) * 90}ms` }}>
-                <div className="relative mx-auto w-full max-w-[240px]">
-                  <AeiShape kind={shape} className="absolute -inset-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] opacity-0 transition-all duration-700 group-hover:rotate-6 group-hover:opacity-100" color={tint} strokeWidth={2} />
-                  <ShapePhoto src={p.photo} style={data.photoStyle} focus={data.photoFocus ?? "top"} shape={shape} tint={tint} className="aspect-square w-full" />
+      </div>
+      {/* Running line (վազող տող): educators glide sideways; hover pauses it. */}
+      <div className="aei-marquee aei-people-strip relative">
+        <div className="aei-marquee-track flex" style={{ animationDuration: `${Math.max(20, data.people.length * 6)}s` }}>
+          {[0, 1].map((copy) =>
+            data.people.map((p, i) => {
+              const shape = SHAPES[i % 3];
+              const tint = i % 2 === 0 ? AEI.purple : AEI.orange;
+              return (
+                <div key={`${copy}-${i}`} aria-hidden={copy === 1 || undefined} className="group w-56 shrink-0 px-5 text-center sm:w-64">
+                  <div className="relative mx-auto w-full max-w-[220px]">
+                    <AeiShape kind={shape} className="absolute -inset-3 h-[calc(100%+1.5rem)] w-[calc(100%+1.5rem)] opacity-0 transition-all duration-700 group-hover:rotate-6 group-hover:opacity-100" color={tint} strokeWidth={2} />
+                    <ShapePhoto src={p.photo} style={data.photoStyle} focus={data.photoFocus ?? "top"} shape={shape} tint={tint} className="aspect-square w-full" />
+                  </div>
+                  <h3 className={`mt-6 text-lg font-black leading-tight ${dark ? "text-white" : "text-[#272626]"}`}>{r(p.name, ctx.lang)}</h3>
+                  {t(p.role, ctx.lang) && <p className="mt-1 text-xs font-bold uppercase tracking-[0.15em]" style={{ color: tint }}>{r(p.role, ctx.lang)}</p>}
+                  {t(p.bio, ctx.lang) && <p className={`mx-auto mt-3 max-w-[14rem] text-sm leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{r(p.bio, ctx.lang)}</p>}
                 </div>
-                <h3 className={`mt-6 text-lg font-black leading-tight ${dark ? "text-white" : "text-[#272626]"}`}>{r(p.name, ctx.lang)}</h3>
-                {t(p.role, ctx.lang) && <p className="mt-1 text-xs font-bold uppercase tracking-[0.15em]" style={{ color: tint }}>{r(p.role, ctx.lang)}</p>}
-                {t(p.bio, ctx.lang) && <p className={`mx-auto mt-3 max-w-[16rem] text-sm leading-relaxed ${dark ? "text-white/60" : "text-[#272626]/60"}`}>{r(p.bio, ctx.lang)}</p>}
-              </div>
-            );
-          })}
+              );
+            }),
+          )}
         </div>
       </div>
     </section>
