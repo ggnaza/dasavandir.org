@@ -115,22 +115,23 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
       // Photos and exact titles: Admin → Website → Home → Our educators.
       people: (
         [
-          ["Alberta Piroeva", "Ալբերտա Պիրոևա"],
-          ["Ani Mkrtchyan", "Անի Մկրտչյան"],
-          ["Anna Khachian", "Աննա Խաչյան"],
-          ["Mariam Aleksanyan", "Մարիամ Ալեքսանյան"],
-          ["Tamara Grigoryan", "Թամարա Գրիգորյան"],
-          ["Vahe Hovsepyan", "Վահե Հովսեփյան"],
-          ["Margarita Khamoyan", "Մարգարիտա Խամոյան"],
-          ["Narek Antonyan", "Նարեկ Անտոնյան"],
-          ["Gayane Khalatyan", "Գայանե Խալաթյան"],
-          ["Narine Vardanyan", "Նարինե Վարդանյան"],
+        ["Alberta Piroeva", "Ալբերտա Պիրոևա", "Managing Director of Learning and Initiatives, AEI", "Ուսուցման և նախաձեռնությունների գործադիր տնօրեն, AEI"],
+        ["Ani Mkrtchyan", "Անի Մկրտչյան", "Head of “Seroond” School Turnaround Program", "«Սերունդ» դպրոցների վերափոխման ծրագրի ղեկավար"],
+        ["Anna Khachyan", "Աննա Խաչյան", "Master's Program Lead, AEI", "Մագիստրոսական ծրագրի ղեկավար, AEI"],
+        ["Mariam Aleksanyan", "Մարիամ Ալեքսանյան", "Learning Design Manager", "Ուսումնական դիզայնի մենեջեր"],
+        ["Tamara Grigoryan", "Թամարա Գրիգորյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+        ["Vahe Hovsepyan", "Վահե Հովսեփյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+        ["Margarita Khamoyan", "Մարգարիտա Խամոյան", "Head of Teacher-Leadership Program", "«Ուսուցիչ-առաջնորդ» ծրագրի ղեկավար"],
+        ["Narek Antonyan", "Նարեկ Անտոնյան", "Senior School Transformation Manager", "Դպրոցների վերափոխման ավագ մենեջեր"],
+        ["Gayane Khalatyan", "Գայանե Խալաթյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+        ["Narine Vardanyan", "Նարինե Վարդանյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
         ] as const
-      ).map(([en, hy]) => ({
+      ).map(([en, hy, roleEn, roleHy]) => ({
         name: L(en, hy),
-        role: L("Educator", "Մանկավարժ"),
+        role: L(roleEn, roleHy),
         bio: L("", ""),
-        photo: "",
+        // Photos ship with the site: public/educators/<first-last>.jpg
+        photo: `/educators/${en.toLowerCase().replace(/ /g, "-")}.jpg`,
       })),
     },
   },
