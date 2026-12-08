@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LanguageToggle } from "@/components/language-toggle";
 import { AuthModal } from "@/components/auth-modal";
-import { translations, type Lang } from "@/lib/i18n";
+import type { Lang } from "@/lib/i18n";
+import { DEFAULT_SITE_TEXTS, st, type SiteTexts } from "@/lib/landing/site-texts";
+import { Rich, plain } from "./rich";
 import type { Block } from "@/lib/landing/blocks";
 import type { MenuItem } from "@/lib/landing/defaults";
 import type { CoursePreview } from "@/lib/landing/course-preview";
@@ -17,15 +19,10 @@ interface Props {
   footer: MenuItem[];
   lang: Lang;
   courses?: CoursePreview[];
+  /** Site-wide texts (Admin → Website → Site texts). */
+  texts?: SiteTexts;
 }
 
-const FOOT = {
-  tagline: {
-    en: "The learning platform of Armenia Education Initiative — built on a decade of transforming classrooms across Armenia.",
-    hy: "Հայաստանի կրթական նախաձեռնության ուսուցման հարթակը՝ կառուցված Հայաստանի դասարանները փոխակերպելու տասնամյա փորձի վրա։",
-  },
-  org: { en: "Armenia Education Initiative", hy: "Հայաստանի կրթական նախաձեռնություն" },
-};
 
 /** "#about" or "/#about" → "about" (a link to a section of the homepage). */
 function sectionId(href: string): string | null {
@@ -65,8 +62,8 @@ function MenuLink({ item, lang, className, onClick }: { item: MenuItem; lang: La
   );
 }
 
-export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
-  const T = translations[lang];
+export function PublicPage({ blocks, nav, footer, lang, courses = [], texts = DEFAULT_SITE_TEXTS }: Props) {
+  const tx = (k: string) => plain(st(texts, k, lang));
   const [modal, setModal] = useState<AuthTab | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -127,13 +124,13 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
               );
             })}
             <LanguageToggle current={lang} variant="dark" />
-            <button onClick={() => onAuth("login")} className="text-sm font-bold uppercase tracking-wider text-white/75 transition-colors hover:text-white">{T.signIn}</button>
+            <button onClick={() => onAuth("login")} className="text-sm font-bold uppercase tracking-wider text-white/75 transition-colors hover:text-white">{tx("signIn")}</button>
             <button
               onClick={() => onAuth("signup")}
               className="rounded-full px-6 py-2.5 text-sm font-black uppercase tracking-wider text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EF5F10]"
               style={{ backgroundColor: AEI.purple }}
             >
-              {T.getStarted}
+              {tx("getStarted")}
             </button>
           </div>
           <button className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden" aria-label="Menu" onClick={() => setMenuOpen((o) => !o)}>
@@ -147,9 +144,9 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
             {navLinks.map((m) => (
               <MenuLink key={m.id} item={m} lang={lang} onClick={() => setMenuOpen(false)} className="font-display text-3xl uppercase text-white" />
             ))}
-            <button onClick={() => onAuth("login")} className="text-left font-display text-3xl uppercase text-white/80">{T.signIn}</button>
+            <button onClick={() => onAuth("login")} className="text-left font-display text-3xl uppercase text-white/80">{tx("signIn")}</button>
             <div className="flex items-center gap-3">
-              <button onClick={() => onAuth("signup")} className="rounded-full px-6 py-3 text-sm font-black uppercase tracking-wider text-white" style={{ backgroundColor: AEI.purple }}>{T.getStarted}</button>
+              <button onClick={() => onAuth("signup")} className="rounded-full px-6 py-3 text-sm font-black uppercase tracking-wider text-white" style={{ backgroundColor: AEI.purple }}>{tx("getStarted")}</button>
               <LanguageToggle current={lang} variant="dark" />
             </div>
           </div>
@@ -160,10 +157,10 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
         {visibleBlocks.map((b) =>
           b.anchor ? (
             <div key={b.id} id={b.anchor} className="scroll-mt-16">
-              <BlockView block={b} ctx={{ lang, onAuth, courses }} />
+              <BlockView block={b} ctx={{ lang, onAuth, courses, texts }} />
             </div>
           ) : (
-            <BlockView key={b.id} block={b} ctx={{ lang, onAuth, courses }} />
+            <BlockView key={b.id} block={b} ctx={{ lang, onAuth, courses, texts }} />
           ),
         )}
       </div>
@@ -175,13 +172,13 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
           <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-[1.4fr_1fr]">
             <div>
               <p><DasavandirWordmark className="text-[clamp(3.5rem,9vw,7.5rem)]" /></p>
-              <p className="mt-5 max-w-md text-sm leading-relaxed text-white/55">{FOOT.tagline[lang]}</p>
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-white/55"><Rich text={st(texts, "footerTagline", lang)} /></p>
             </div>
             <div className="flex flex-col items-start justify-between gap-8 md:items-end">
               <AeiLockup color="#FFFFFF" className="md:items-end" />
               <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold text-white/60">
-                <button onClick={() => onAuth("login")} className="hover:text-white">{T.signIn}</button>
-                <button onClick={() => onAuth("signup")} className="hover:text-white">{T.getStarted}</button>
+                <button onClick={() => onAuth("login")} className="hover:text-white">{tx("signIn")}</button>
+                <button onClick={() => onAuth("signup")} className="hover:text-white">{tx("getStarted")}</button>
                 {footerLinks.map((m) => (
                   <MenuLink key={m.id} item={m} lang={lang} className="hover:text-white" />
                 ))}
@@ -189,7 +186,7 @@ export function PublicPage({ blocks, nav, footer, lang, courses = [] }: Props) {
             </div>
           </div>
           <div className="flex flex-col items-center justify-between gap-3 pt-8 text-xs text-white/40 sm:flex-row">
-            <p>© {new Date().getFullYear()} {FOOT.org[lang]}. {T.allRights}</p>
+            <p>© {new Date().getFullYear()} {tx("footerOrg")}. {tx("footerRights")}</p>
             <div className="flex gap-2">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: AEI.purple }} />
               <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: AEI.orange }} />
