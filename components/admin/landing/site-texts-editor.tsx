@@ -1,5 +1,6 @@
 "use client";
 
+import { readResponse } from "@/lib/landing/read-response";
 import { useState } from "react";
 import { SITE_TEXT_GROUPS, DEFAULT_SITE_TEXTS, type SiteTexts } from "@/lib/landing/site-texts";
 import { TextInput } from "./field-inputs";
@@ -28,7 +29,7 @@ export function SiteTextsEditor({ initial }: { initial: SiteTexts }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ texts }),
       });
-      const d = await res.json();
+      const d = await readResponse(res);
       if (!res.ok) throw new Error(d.error || "Save failed");
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
