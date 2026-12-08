@@ -21,7 +21,11 @@ export function Nav({ role, userName, unreadNotifications = 0, lang = "en", modu
   const [menuOpen, setMenuOpen] = useState(false);
 
   async function handleSignOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) {
+      alert("Could not sign out. Please try again.");
+      return;
+    }
     router.push("/");
     router.refresh();
   }
