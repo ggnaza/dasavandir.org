@@ -1,5 +1,6 @@
 "use client";
 
+import { readResponse } from "@/lib/landing/read-response";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import type { Lang } from "@/lib/i18n";
@@ -103,7 +104,7 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: initial.slug, title, blocks, status, seo }),
       });
-      const d = await res.json();
+      const d = await readResponse(res);
       if (!res.ok) throw new Error(d.error || "Save failed");
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
