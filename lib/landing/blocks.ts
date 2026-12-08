@@ -44,6 +44,17 @@ export type Button = z.infer<typeof button>;
 
 // ── Block data schemas ──────────────────────────────────────────────────────
 
+/**
+ * How photos in a section are shown: AEI style (black & white + brand-colour tint),
+ * plain black & white, or full colour. `photoFocus` picks which part of a photo stays
+ * visible when it is cropped into a shape.
+ */
+// Optional so pages saved before these options existed stay valid; the renderer applies the defaults.
+export const photoStyle = z.enum(["tint", "bw", "color"]).optional();
+export const photoFocus = z.enum(["center", "top", "bottom", "left", "right"]).optional();
+export type PhotoStyle = NonNullable<z.infer<typeof photoStyle>>;
+export type PhotoFocus = NonNullable<z.infer<typeof photoFocus>>;
+
 export const heroData = z.object({
   tag: localized,
   title: localized,
@@ -57,6 +68,8 @@ export const heroData = z.object({
   badge: localized.default({ en: "", hy: "" }),
   /** Up to 3 photos, shown B&W in the AEI circle / rounded-square / hexagon crops. */
   images: z.array(z.string().url().or(z.literal(""))).max(3).default([]),
+  photoStyle,
+  photoFocus,
 });
 
 export const statsData = z.object({
@@ -122,6 +135,8 @@ export const coursesData = z.object({
   title: localized,
   subtitle: localized,
   courseIds: z.array(z.string().uuid()).max(12).default([]),
+  photoStyle,
+  photoFocus,
   limit: z.number().int().min(1).max(12).default(6),
   cardCta: localized.default({ en: "View course", hy: "Դիտել դասընթացը" }),
   viewAll: button,
@@ -143,6 +158,8 @@ export const aboutData = z.object({
   titleAccent: localized,
   desc: localized,
   image: z.string().url().or(z.literal("")).default(""),
+  photoStyle,
+  photoFocus,
   pillars: z.array(z.object({ title: localized, desc: localized })).max(6),
   bgColor: hexColor.default("#FFFFFF"),
 });
@@ -152,6 +169,8 @@ export const peopleData = z.object({
   title: localized,
   subtitle: localized,
   bgColor: hexColor.default("#F2F2F2"),
+  photoStyle,
+  photoFocus,
   people: z
     .array(z.object({ name: localized, role: localized, bio: localized.default({ en: "", hy: "" }), photo: z.string().url().or(z.literal("")).default("") }))
     .max(24),

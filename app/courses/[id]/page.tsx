@@ -6,6 +6,9 @@ import { EnrollButton } from "./enroll-button";
 import { ModuleList } from "./module-list";
 import { cookies } from "next/headers";
 import { getLang } from "@/lib/i18n";
+import { getSiteTexts } from "@/lib/landing/site-texts-store";
+import { st } from "@/lib/landing/site-texts";
+import { Rich, plain } from "@/components/landing/rich";
 import { SiteHeader, SiteFooter, HeaderCta, headerLinkCls } from "@/components/landing/site-header";
 import { AEI, AeiMark, AeiPattern, AeiShape } from "@/components/landing/brand";
 
@@ -57,14 +60,19 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
   })();
 
   const lang = getLang(cookies().get("lang")?.value);
-  const price = course.is_paid ? (course.price_amd ? `${course.price_amd.toLocaleString("en-US")} ֏` : "Paid") : "Free";
+  const texts = await getSiteTexts();
+  const tx = (k: string) => plain(st(texts, k, lang));
+  const price = course.is_paid ? (course.price_amd ? `${course.price_amd.toLocaleString("en-US")} ֏` : tx("paid")) : tx("free");
+  // "modules" for many, "module" for one (English); Armenian keeps the same word after numbers.
+  const modulesWord = (n: number) => { const w = tx("modules"); return lang === "en" && n === 1 && w.endsWith("s") ? w.slice(0, -1) : w; };
+  const langLabel = course.language === "hy" ? tx("langHy") : tx("langEn");
   const cardCls = "rounded-[28px] bg-white ring-1 ring-black/5";
 
   return (
     <div className={`min-h-screen bg-[#F2F2F2] font-body text-[#272626] ${lang === "hy" ? "aei-hy" : ""}`}>
       <SiteHeader lang={lang}>
-        <Link href={user ? "/learn" : "/courses"} className={headerLinkCls()}>← All courses</Link>
-        {!user && <HeaderCta href={`/auth/signup?next=/courses/${course.id}`} label="Get started" />}
+        <Link href={user ? "/learn" : "/courses"} className={headerLinkCls()}>{tx("backToCourses")}</Link>
+        {!user && <HeaderCta href={`/auth/signup?next=/courses/${course.id}`} label={tx("getStarted")} />}
       </SiteHeader>
 
       {/* Hero */}
@@ -84,14 +92,14 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
             {course.category && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85 ring-1 ring-white/15">{course.category}</span>}
             {course.language && (
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white/85 ring-1 ring-white/15">
-                {course.language === "hy" ? "Հայերեն" : "English"}
+                {langLabel}
               </span>
             )}
           </div>
           <h1 className="text-4xl font-black leading-tight text-white sm:text-5xl">{course.title}</h1>
           {course.description && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/75">{course.description}</p>}
           <div className="mt-6 flex flex-wrap gap-6 text-sm font-bold uppercase tracking-wider text-white/70">
-            {lessonCount > 0 && <span>{lessonCount} module{lessonCount !== 1 ? "s" : ""}</span>}
+            {lessonCount > 0 && <span>{lessonCount} {modulesWord(lessonCount)}</span>}
             {displayHours && <span>⏱ {displayHours}</span>}
           </div>
         </div>
@@ -101,7 +109,7 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
         <div className="min-w-0 flex-1">
           {outcomes.length > 0 && (
             <div className={`${cardCls} mb-6 p-8`}>
-              <h2 className="font-display text-4xl uppercase leading-none">What you&apos;ll achieve</h2>
+              <h2 className="font-display text-4xl uppercase leading-none"><Rich text={st(texts, "outcomesTitle", lang)} /></h2>
               <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {outcomes.map((outcome, i) => (
                   <div key={i} className="flex items-start gap-3">
@@ -116,8 +124,8 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
           {lessons && lessons.length > 0 && (
             <div className={`${cardCls} mb-6 overflow-hidden`}>
               <div className="border-b px-8 py-6">
-                <h2 className="font-display text-4xl uppercase leading-none">Course modules</h2>
-                <p className="mt-1 text-sm text-[#272626]/55">{lessonCount} module{lessonCount !== 1 ? "s" : ""}</p>
+                <h2 className="font-display text-4xl uppercase leading-none"><Rich text={st(texts, "modulesTitle", lang)} /></h2>
+                <p className="mt-1 text-sm text-[#272626]/55">{lessonCount} {modulesWord(lessonCount)}</p>
               </div>
               <ModuleList lessons={lessons} courseId={course.id} isEnrolled={isEnrolled} />
             </div>
@@ -129,7 +137,7 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
           <div className="relative overflow-hidden rounded-[28px] bg-white p-7 shadow-[0_40px_80px_-30px_rgba(39,38,38,.45)] ring-1 ring-black/5">
             <AeiMark className="mb-5 h-5 w-auto" color={AEI.purple} strokeWidth={9} />
             <p className="font-display text-6xl leading-none" style={{ color: course.is_paid ? AEI.ink : AEI.purple }}>{price}</p>
-            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#272626]/50">{course.is_paid ? "One-time payment" : "Free forever"}</p>
+            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#272626]/50">{course.is_paid ? tx("oneTime") : tx("freeForever")}</p>
 
             <div className="mt-6">
               {user ? (
@@ -138,11 +146,9 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
                     href={`/learn/courses/${course.id}`}
                     className="block w-full rounded-full px-6 py-4 text-center text-sm font-black uppercase tracking-wider text-white transition-colors hover:bg-[#EF5F10]"
                     style={{ backgroundColor: AEI.purple }}
-                  >
-                    Continue learning →
-                  </Link>
+                  >{tx("continueLearning")}</Link>
                 ) : (
-                  <EnrollButton courseId={course.id} isPaid={!!course.is_paid} />
+                  <EnrollButton courseId={course.id} isPaid={!!course.is_paid} label={course.is_paid ? tx("enrollPaid") : tx("enrollFree")} />
                 )
               ) : (
                 <div className="space-y-3">
@@ -151,27 +157,27 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
                     className="block w-full rounded-full px-6 py-4 text-center text-sm font-black uppercase tracking-wider text-white shadow-[0_12px_30px_-10px_rgba(112,0,227,.7)] transition-all hover:-translate-y-0.5 hover:bg-[#EF5F10]"
                     style={{ backgroundColor: AEI.purple }}
                   >
-                    {course.is_paid ? "Enroll now" : "Start for free"} →
+                    {course.is_paid ? tx("enrollPaid") : tx("enrollFree")}
                   </Link>
                   <p className="text-center text-xs text-[#272626]/50">
-                    Create your account in seconds. Already have one?{" "}
-                    <Link href={`/auth/login?next=/courses/${course.id}`} className="font-bold underline hover:text-[#7000E3]">Sign in</Link>
+                    <Rich text={st(texts, "createAccountHint", lang)} />{" "}
+                    <Link href={`/auth/login?next=/courses/${course.id}`} className="font-bold underline hover:text-[#7000E3]">{tx("signInLink")}</Link>
                   </p>
                 </div>
               )}
             </div>
 
             <div className="mt-6 space-y-3 border-t pt-5 text-sm text-[#272626]/70">
-              {lessonCount > 0 && <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {lessonCount} module{lessonCount !== 1 ? "s" : ""}</div>}
-              {displayHours && <div className="flex items-center gap-3"><AeiShape kind="square" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> {displayHours} to complete</div>}
-              {course.language && <div className="flex items-center gap-3"><AeiShape kind="hex" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {course.language === "hy" ? "Armenian" : "English"}</div>}
-              <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> AI tutor in every lesson</div>
+              {lessonCount > 0 && <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {lessonCount} {modulesWord(lessonCount)}</div>}
+              {displayHours && <div className="flex items-center gap-3"><AeiShape kind="square" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> {displayHours} {tx("toComplete")}</div>}
+              {course.language && <div className="flex items-center gap-3"><AeiShape kind="hex" className="h-4 w-4" color={AEI.purple} strokeWidth={3} /> {langLabel}</div>}
+              <div className="flex items-center gap-3"><AeiShape kind="circle" className="h-4 w-4" color={AEI.orange} strokeWidth={3} /> <Rich text={st(texts, "perkTutor", lang)} /></div>
             </div>
           </div>
         </aside>
       </div>
 
-      <SiteFooter lang={lang} />
+      <SiteFooter lang={lang} texts={texts} />
     </div>
   );
 }

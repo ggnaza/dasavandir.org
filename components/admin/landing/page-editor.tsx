@@ -132,6 +132,9 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
           </button>
         </div>
       </div>
+      <p className="mb-3 rounded-lg bg-purple-50 px-3 py-2 text-xs text-purple-900">
+        <b>Formatting:</b> select words and press <b>B</b> (bold), <i>I</i> (italic), <b className="text-[#EF5F10]">A</b> (orange highlight) or 🔗 (link). Press Enter in a long text box for a new line.
+      </p>
       {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
       {saved && <p className="mb-3 text-sm text-green-600">Saved.</p>}
 

@@ -67,3 +67,5 @@
 /* Armenian: small all-caps text with wide tracking is hard to read — keep it in normal case.
    Big display headings (.font-display) stay uppercase. */
 .aei-hy .uppercase:not(.font-display) { text-transform: none; letter-spacing: 0.01em; }
+.aei-photo-color { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.group:hover .aei-photo-color { transform: scale(1.06); }
