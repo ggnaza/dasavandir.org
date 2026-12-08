@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { shouldRefreshSession } from "@/lib/auth/session-refresh";
 
 const MAX_BODY_BYTES = 1_048_576; // 1 MB
 
@@ -99,15 +100,13 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Only run Supabase auth for protected routes
-  const needsAuth =
-    path.startsWith("/admin") ||
-    path.startsWith("/learn") ||
-    path.startsWith("/efficacy") ||
-    path.startsWith("/gnahatum") ||
-    path.startsWith("/attestation") ||
-    path === "/auth/login" ||
-    path === "/auth/signup";
+  // Protected areas and auth pages, plus any page request that carries a session:
+  // a page outside the middleware would rotate the refresh token without saving it
+  // and the session would later be revoked (ADR-0014).
+  const needsAuth = shouldRefreshSession(
+    path,
+    request.cookies.getAll().map((c) => c.name),
+  );
 
   if (!needsAuth) return NextResponse.next();
 
