@@ -112,10 +112,23 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
         "Սովորեք փորձառու մանկավարժներից, ովքեր փոխակերպել են դասարաններ ամբողջ Հայաստանում։",
       ),
       bgColor: "#F2F2F2",
-      // Placeholders — replace with real educators in Admin → Website → Home → Our educators.
-      people: [1, 2, 3, 4].map(() => ({
-        name: L("Educator name", "Մանկավարժի անուն"),
-        role: L("Course author · Subject", "Դասընթացի հեղինակ · Առարկա"),
+      // Photos and exact titles: Admin → Website → Home → Our educators.
+      people: (
+        [
+          ["Alberta Piroeva", "Ալբերտա Պիրոևա"],
+          ["Ani Mkrtchyan", "Անի Մկրտչյան"],
+          ["Anna Khachian", "Աննա Խաչյան"],
+          ["Mariam Aleksanyan", "Մարիամ Ալեքսանյան"],
+          ["Tamara Grigoryan", "Թամարա Գրիգորյան"],
+          ["Vahe Hovsepyan", "Վահե Հովսեփյան"],
+          ["Margarita Khamoyan", "Մարգարիտա Խամոյան"],
+          ["Narek Antonyan", "Նարեկ Անտոնյան"],
+          ["Gayane Khalatyan", "Գայանե Խալաթյան"],
+          ["Narine Vardanyan", "Նարինե Վարդանյան"],
+        ] as const
+      ).map(([en, hy]) => ({
+        name: L(en, hy),
+        role: L("Educator", "Մանկավարժ"),
         bio: L("", ""),
         photo: "",
       })),

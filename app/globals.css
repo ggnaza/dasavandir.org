@@ -44,6 +44,8 @@
 @keyframes aei-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .aei-marquee-track { animation: aei-marquee 38s linear infinite; width: max-content; }
 .aei-marquee:hover .aei-marquee-track { animation-play-state: paused; }
+/* Educators running line: faded edges; room for the hover outline. */
+.aei-people-strip { padding: 1rem 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 
 @keyframes aei-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 .aei-float { animation: aei-float 7s ease-in-out infinite; }
@@ -62,6 +64,7 @@
 @media (prefers-reduced-motion: reduce) {
   .aei-marquee-track, .aei-float, .aei-float-slow, .aei-spin { animation: none; }
   .aei-reveal { opacity: 1; transform: none; transition: none; }
+  .aei-people-strip { overflow-x: auto; }
 }
 
 /* Armenian: small all-caps text with wide tracking is hard to read — keep it in normal case.
