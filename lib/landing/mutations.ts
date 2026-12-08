@@ -1,5 +1,5 @@
 // Server-only: landing-page CMS writes (service-role admin client). ADR-0006 / WU-0012.
-import DOMPurify from "isomorphic-dompurify";
+import sanitizeHtml from "sanitize-html";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentOrgId } from "@/lib/org";
 import { blockList, type Block } from "./blocks";
@@ -22,6 +22,21 @@ export class LandingError extends Error {
   }
 }
 
+/**
+ * Rich-text allow-list. Uses sanitize-html (pure JS) rather than isomorphic-dompurify:
+ * the latter loads jsdom, which fails to load on Vercel and crashed every save route
+ * importing this file (menu + pages returned a bare 500).
+ */
+const RICH_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: ["h1", "h2", "h3", "h4", "p", "br", "hr", "strong", "b", "em", "i", "u", "s", "a", "ul", "ol", "li", "blockquote", "code", "pre", "span", "img"],
+  allowedAttributes: { a: ["href", "target", "rel"], img: ["src", "alt"], "*": ["style"] },
+  allowedStyles: { "*": { "text-align": [/^(left|right|center|justify)$/], color: [/^#[0-9a-f]{3,8}$/i] } },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesAppliedToAttributes: ["href", "src"],
+  transformTags: { a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }) },
+};
+const clean = (html: string) => sanitizeHtml(html ?? "", RICH_OPTIONS);
+
 /** Sanitise admin-authored rich-text HTML in every richtext block before storing. */
 function sanitizeBlocks(blocks: Block[]): Block[] {
   return blocks.map((b) => {
@@ -31,8 +46,8 @@ function sanitizeBlocks(blocks: Block[]): Block[] {
       data: {
         ...b.data,
         html: {
-          en: DOMPurify.sanitize(b.data.html.en),
-          hy: DOMPurify.sanitize(b.data.html.hy),
+          en: clean(b.data.html.en),
+          hy: clean(b.data.html.hy),
         },
       },
     };
