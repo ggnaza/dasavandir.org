@@ -114,6 +114,10 @@ here carry the claim-as-carry-away **plus status**. Route by status first (don't
   invitations, frozen per-attempt deadline. **Open when:** changing who can enter or take attestation tests,
   or the timer. **Carry-away:** only admins grant `ldm`; a `member` sees only tests in `attestation_invites`;
   each attempt stores `deadline_at` at start, null = untimed; inviting an email with no account creates it and emails a set-password link that lands on the tests. *(status: proposed 2026-11-28.)*
+- `0012-attestation-pdf-test-import.md` — managers create a draft test from the test PDF: pages rendered in the
+  browser, read by Claude in 3-page chunks, merged into the existing JSON bundle. **Open when:** changing PDF
+  import, its model or prompt. **Carry-away:** AI reads questions only, never answer keys (those stay
+  mechanical); uncertain and figure items land `needs_review`; result is always a draft. *(status: proposed 2026-12-08.)*
 
 ## Maintenance
 
