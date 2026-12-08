@@ -4,6 +4,7 @@ import type { Lang } from "@/lib/i18n";
 import type { Block, Localized, PhotoStyle, PhotoFocus } from "@/lib/landing/blocks";
 import type { CoursePreview } from "@/lib/landing/course-preview";
 import { LessonContentEditor } from "@/components/lesson-content-editor";
+import { AEI_EDUCATORS } from "@/lib/landing/defaults";
 import { Field, LocalizedInput, ColorInput, ImageInput, ButtonEditor, TextInput } from "./field-inputs";
 
 type Props = { block: Block; lang: Lang; onChange: (data: Block["data"]) => void; courses?: CoursePreview[] };
@@ -258,6 +259,15 @@ export function BlockFields({ block, lang, onChange, courses = [] }: Props) {
           <LocalizedInput label="Section subtitle" value={d.subtitle} lang={lang} multiline onChange={(subtitle) => onChange({ ...d, subtitle })} />
           <ColorInput label="Background" value={d.bgColor} onChange={(bgColor) => onChange({ ...d, bgColor })} />
           <PhotoOptions style={d.photoStyle} focus={d.photoFocus} defaultFocus="top" onChange={(p) => onChange({ ...d, ...p })} />
+          <button
+            className="w-full rounded-lg border border-[#7000E3]/30 px-3 py-2 text-sm font-medium text-[#7000E3] hover:bg-[#7000E3]/5"
+            onClick={() => {
+              if (d.people.length && !window.confirm("Replace the people below with the 10 AEI educators (names, titles and photos)? Click Save afterwards.")) return;
+              onChange({ ...d, people: AEI_EDUCATORS.map((p) => ({ ...p, name: { ...p.name }, role: { ...p.role }, bio: { ...p.bio } })) });
+            }}
+          >
+            ↺ Load AEI educators (names, titles, photos)
+          </button>
           {d.people.map((p, i) => (
             <div key={i} className="rounded-lg border border-gray-200 p-3 space-y-2">
               <div className="flex items-center justify-between">
