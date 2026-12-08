@@ -1,5 +1,6 @@
 "use client";
 
+import { readResponse } from "@/lib/landing/read-response";
 import { useState } from "react";
 import { DEFAULT_MENU, type MenuItem, type MenuLocation } from "@/lib/landing/defaults";
 
@@ -56,7 +57,7 @@ export function MenuManager({ initialItems }: { initialItems: MenuItem[] }) {
       const res = await fetch("/api/admin/menu", {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: payload }),
       });
-      const d = await res.json();
+      const d = await readResponse(res);
       if (!res.ok) throw new Error(d.error || "Save failed");
       setSaved(true); setTimeout(() => setSaved(false), 3000);
     } catch (e) {

@@ -21,6 +21,28 @@ const PLACEHOLDER_PHOTOS = [
  * The AEI-branded landing page (Dasavandir.org, powered by Armenia Education Initiative).
  * Used when no `home` row is saved yet, and by the editor's "Load AEI template" button.
  */
+/** The AEI educators shown in "Our educators" (Admin → educators section → "Load AEI educators"). */
+export const AEI_EDUCATORS = (
+    [
+    ["Alberta Piroeva", "Ալբերտա Պիրոևա", "Managing Director of Learning and Initiatives, AEI", "Ուսուցման և նախաձեռնությունների գործադիր տնօրեն, AEI"],
+    ["Ani Mkrtchyan", "Անի Մկրտչյան", "Head of “Seroond” School Turnaround Program", "«Սերունդ» դպրոցների վերափոխման ծրագրի ղեկավար"],
+    ["Anna Khachyan", "Աննա Խաչյան", "Master's Program Lead, AEI", "Մագիստրոսական ծրագրի ղեկավար, AEI"],
+    ["Mariam Aleksanyan", "Մարիամ Ալեքսանյան", "Learning Design Manager", "Ուսումնական դիզայնի մենեջեր"],
+    ["Tamara Grigoryan", "Թամարա Գրիգորյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+    ["Vahe Hovsepyan", "Վահե Հովսեփյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+    ["Margarita Khamoyan", "Մարգարիտա Խամոյան", "Head of Teacher-Leadership Program", "«Ուսուցիչ-առաջնորդ» ծրագրի ղեկավար"],
+    ["Narek Antonyan", "Նարեկ Անտոնյան", "Senior School Transformation Manager", "Դպրոցների վերափոխման ավագ մենեջեր"],
+    ["Gayane Khalatyan", "Գայանե Խալաթյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+    ["Narine Vardanyan", "Նարինե Վարդանյան", "Leadership Development Manager", "Առաջնորդության զարգացման մենեջեր"],
+    ] as const
+  ).map(([en, hy, roleEn, roleHy]) => ({
+    name: L(en, hy),
+    role: L(roleEn, roleHy),
+    bio: L("", ""),
+    // Photos ship with the site: public/educators/<first-last>.jpg
+    photo: `/educators/${en.toLowerCase().replace(/ /g, "-")}.jpg`,
+  }));
+
 export const DEFAULT_HOME_BLOCKS: Block[] = [
   {
     id: "home-hero",
@@ -112,13 +134,8 @@ export const DEFAULT_HOME_BLOCKS: Block[] = [
         "Սովորեք փորձառու մանկավարժներից, ովքեր փոխակերպել են դասարաններ ամբողջ Հայաստանում։",
       ),
       bgColor: "#F2F2F2",
-      // Placeholders — replace with real educators in Admin → Website → Home → Our educators.
-      people: [1, 2, 3, 4].map(() => ({
-        name: L("Educator name", "Մանկավարժի անուն"),
-        role: L("Course author · Subject", "Դասընթացի հեղինակ · Առարկա"),
-        bio: L("", ""),
-        photo: "",
-      })),
+      // Photos and exact titles: Admin → Website → Home → Our educators.
+      people: AEI_EDUCATORS,
     },
   },
   {
