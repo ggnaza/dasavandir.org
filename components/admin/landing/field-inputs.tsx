@@ -1,5 +1,6 @@
 "use client";
 
+import { readResponse } from "@/lib/landing/read-response";
 import { useRef, useState } from "react";
 import type { Lang } from "@/lib/i18n";
 import type { Localized, Button as BlockButton, ButtonAction } from "@/lib/landing/blocks";
@@ -111,7 +112,7 @@ export function ImageInput({ label, value, onChange }: { label: string; value: s
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/admin/landing/upload", { method: "POST", body: fd });
-      const d = await res.json();
+      const d = await readResponse(res);
       if (!res.ok) throw new Error(d.error || "Upload failed");
       onChange(d.url as string);
     } catch (e) {

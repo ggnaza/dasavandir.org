@@ -1,5 +1,6 @@
 "use client";
 
+import { readResponse } from "@/lib/landing/read-response";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +27,7 @@ export function PagesAdmin({ pages }: { pages: PageSummary[] }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: slug.trim(), title: { en: name.trim(), hy: name.trim() } }),
       });
-      const d = await res.json();
+      const d = await readResponse(res);
       if (!res.ok) throw new Error(d.error || "Could not create page");
       router.push(`/admin/pages/${d.page.slug}`);
     } catch (e) {
@@ -38,7 +39,7 @@ export function PagesAdmin({ pages }: { pages: PageSummary[] }) {
     if (!confirm(`Delete the "${pageSlug}" page? This cannot be undone.`)) return;
     const res = await fetch(`/api/admin/pages?slug=${encodeURIComponent(pageSlug)}`, { method: "DELETE" });
     if (res.ok) router.refresh();
-    else { const d = await res.json(); alert(d.error || "Delete failed"); }
+    else { const d = await readResponse(res); alert(d.error || "Delete failed"); }
   }
 
   return (
