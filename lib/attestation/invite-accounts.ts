@@ -34,9 +34,19 @@ async function readyProfile(admin: SupabaseClient, user: User): Promise<void> {
  * Create an account for an email with no profile, and return its id and one-time link.
  * An auth user that exists without a profile (a failed trigger) is repaired instead.
  */
-export async function createInvitedAccount(admin: SupabaseClient, email: string, origin: string): Promise<{ id: string; link: string }> {
+export async function createInvitedAccount(
+  admin: SupabaseClient,
+  email: string,
+  origin: string,
+  name: string | null = null,
+): Promise<{ id: string; link: string }> {
   const redirectTo = setPasswordRedirect(origin);
-  const invited = await admin.auth.admin.generateLink({ type: "invite", email, options: { redirectTo } });
+  // The roster name goes into user_metadata, where ensureProfile reads full_name from.
+  const invited = await admin.auth.admin.generateLink({
+    type: "invite",
+    email,
+    options: { redirectTo, ...(name ? { data: { full_name: name } } : {}) },
+  });
   let user = invited.data?.user ?? null;
   let link = invited.data?.properties?.action_link ?? null;
   if (invited.error || !user || !link) {

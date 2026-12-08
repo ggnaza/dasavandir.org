@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TakersPanel } from "@/components/attestation/takers-panel";
 import { ManagersPanel } from "@/components/attestation/managers-panel";
+import { PdfImporter } from "@/components/attestation/pdf-importer";
 
 interface TestSummary {
   id: string;
@@ -142,6 +143,8 @@ export default function ManageTestsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Manage attestation tests</h1>
 
+      <PdfImporter />
+
       <div className="grid gap-4 md:grid-cols-2">
         <div className="bg-white rounded-xl border p-4 space-y-2">
           <p className="font-medium">New empty test</p>
@@ -153,7 +156,7 @@ export default function ManageTestsPage() {
           </button>
         </div>
         <div className="bg-white rounded-xl border p-4 space-y-2">
-          <p className="font-medium">Import a test bundle (JSON)</p>
+          <p className="font-medium">Import a prepared bundle (JSON)</p>
           <p className="text-xs text-gray-500">
             Creates a draft with all questions and passages. Items flagged for review must be resolved before publishing.
           </p>
