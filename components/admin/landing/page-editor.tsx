@@ -7,6 +7,8 @@ import { BLOCK_CATALOG, newBlock, type Block, type BlockType } from "@/lib/landi
 import type { PageRecord } from "@/lib/landing/store";
 import { BlockView } from "@/components/landing/block-views";
 import { BlockFields } from "./block-fields";
+import { CodeTab } from "./code-tab";
+import { AiTab } from "./ai-tab";
 import type { CoursePreview } from "@/lib/landing/course-preview";
 import { DEFAULT_HOME_BLOCKS } from "@/lib/landing/defaults";
 
@@ -28,6 +30,7 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
   const [lang, setLang] = useState<Lang>("en");
   const [selectedId, setSelectedId] = useState<string | null>(initial.blocks[0]?.id ?? null);
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [mode, setMode] = useState<"visual" | "code" | "ai">("visual");
   const [showAdd, setShowAdd] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -82,6 +85,13 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
     setBlocks(fresh);
     setSelectedId(fresh[0]?.id ?? null);
     setTab("preview");
+    dirty();
+  };
+
+  /** Replace the whole page (from the Code or AI tab). Not saved until "Save". */
+  const replaceAll = (next: Block[]) => {
+    setBlocks(next);
+    if (!next.some((b) => b.id === selectedId)) setSelectedId(next[0]?.id ?? null);
     dirty();
   };
 
@@ -155,6 +165,21 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
         )}
       </div>
 
+      {/* Editing mode tabs */}
+      <div className="mb-4 flex w-fit gap-1 rounded-xl bg-gray-100 p-1 text-sm">
+        {([
+          ["visual", "🧩 Visual editor"],
+          ["code", "</> Code"],
+          ["ai", "✨ AI assistant"],
+        ] as const).map(([m, label]) => (
+          <button key={m} onClick={() => setMode(m)} className={`rounded-lg px-4 py-2 font-medium ${mode === m ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800"}`}>{label}</button>
+        ))}
+      </div>
+
+      {mode === "code" && <CodeTab blocks={blocks} onApply={replaceAll} />}
+      {mode === "ai" && <AiTab blocks={blocks} onApply={replaceAll} lang={lang} courses={courses} />}
+
+      {mode === "visual" && (
       <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
         {/* Block list */}
         <div>
@@ -229,6 +254,7 @@ export function PageEditor({ initial, previewHref, courses = [] }: { initial: Pa
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
