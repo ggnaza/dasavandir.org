@@ -154,6 +154,12 @@ export default async function CourseLearnerPage({ params }: { params: { id: stri
               <>
                 <EnrollLearnersButton courseId={course.id} enrolledIds={(allEnrollments ?? []).map((e) => e.user_id)} />
                 <InviteStudentsButton courseId={course.id} />
+                <Link
+                  href={`/admin/courses/${course.id}/emails`}
+                  className="text-sm border rounded-lg px-4 py-2 hover:bg-gray-50 text-gray-600"
+                >
+                  Invitation email
+                </Link>
               </>
             )}
             <Link

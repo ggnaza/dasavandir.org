@@ -4,8 +4,11 @@ import { denyUnlessManager, getAttestationUser, jsonError, readJson, zodMessage 
 import { profilesByEmail } from "@/lib/attestation/people";
 import { parseEmails } from "@/lib/attestation-core";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { sendEmailBatch } from "@/lib/email";
-import { attestationInviteEmail, inviteLinkOrigin } from "@/lib/attestation-invite-email";
+import { FROM, sendEmailBatch } from "@/lib/email";
+import type { BatchEmail } from "@/lib/email-batch";
+import { inviteLinkOrigin } from "@/lib/attestation-invite-email";
+import { attestationInviteVars, renderEmail } from "@/lib/email-template";
+import { loadTemplate } from "@/lib/email-templates/server";
 import { ATTESTATION_LANDING, createInvitedAccount, freshSetPasswordLink, inviteStanding } from "@/lib/attestation/invite-accounts";
 
 export const dynamic = "force-dynamic";
@@ -253,7 +256,22 @@ export async function POST(req: Request) {
   // Everyone invited gets an email — re-inviting is how a manager resends one.
   const toEmail = [...added, ...already];
   const recentlySent: string[] = [];
-  const outbox: ReturnType<typeof attestationInviteEmail>[] = [];
+  const outbox: BatchEmail[] = [];
+  // ADR-0015: the managers' editable invitation (built-in default until one is saved).
+  const template = await loadTemplate(admin, "attestation_invite");
+  // {name}: the roster's name, else the name already on the profile.
+  const profileNames = new Map<string, string>();
+  const toEmailIds = toEmail.map((e) => found.get(e)?.id).filter((x): x is string => !!x);
+  for (let i = 0; i < toEmailIds.length; i += 100) {
+    const { data } = await admin.from("profiles").select("id, full_name").in("id", toEmailIds.slice(i, i + 100));
+    for (const p of data ?? []) if (p.full_name) profileNames.set(p.id as string, p.full_name as string);
+  }
+  const compose = (e: string, url: string, audience: "new" | "existing"): BatchEmail => {
+    const subjects = subjectsOf(e);
+    const vars = attestationInviteVars({ email: e, rosterName: byEmail.get(e)?.name, profileName: profileNames.get(found.get(e)?.id ?? ""), subjects, link: url });
+    const r = renderEmail({ subject: template.subject, design: template.design, vars, audience, list: subjects });
+    return { from: FROM, to: e, subject: r.subject, html: r.html, text: r.text };
+  };
   for (let i = 0; i < toEmail.length; i += 10) {
     await Promise.all(
       toEmail.slice(i, i + 10).map(async (e) => {
@@ -267,9 +285,8 @@ export async function POST(req: Request) {
             }
             if (st.pending) link = await freshSetPasswordLink(admin, e, origin);
           }
-          const subjects = subjectsOf(e);
-          if (link) outbox.push(attestationInviteEmail({ to: e, subjects, url: link, newAccount: true }));
-          else outbox.push(attestationInviteEmail({ to: e, subjects, url: `${origin}${ATTESTATION_LANDING}`, newAccount: false }));
+          if (link) outbox.push(compose(e, link, "new"));
+          else outbox.push(compose(e, `${origin}${ATTESTATION_LANDING}`, "existing"));
         } catch (err) {
           failed.push({ email: e, reason: `Invited, but no email: ${err instanceof Error ? err.message : "link failed"}` });
         }
