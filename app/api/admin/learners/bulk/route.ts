@@ -1,7 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { logAudit } from "@/lib/audit-log";
-import { enrollmentEmail, sendEmailBatch } from "@/lib/email";
+import { FROM, sendEmailBatch } from "@/lib/email";
+import type { BatchEmail } from "@/lib/email-batch";
+import { renderEmail } from "@/lib/email-template";
+import { loadTemplate } from "@/lib/email-templates/server";
 import { z } from "zod";
 
 const enrollSchema = z.object({
@@ -53,17 +56,19 @@ export async function POST(req: Request) {
       const courseUrl = `${siteUrl}/learn/courses/${course.id}`;
       // Awaited (not fire-and-forget): on serverless the function can be frozen
       // as soon as the response is sent, dropping un-sent emails.
+      const template = await loadTemplate(admin, "course_enrolled", course.id);
       const r = await sendEmailBatch(
         profiles
           .filter((p) => p.email)
-          .map((p) =>
-            enrollmentEmail({
-              to: p.email as string,
-              firstName: p.full_name?.split(" ")[0] ?? "",
-              courseTitle: course.title,
-              courseUrl,
-            })
-          )
+          .map((p): BatchEmail => {
+            const to = p.email as string;
+            const out = renderEmail({
+              subject: template.subject,
+              design: template.design,
+              vars: { name: p.full_name?.split(" ")[0] || "there", email: to, course: course.title, link: courseUrl },
+            });
+            return { from: FROM, to, subject: out.subject, html: out.html, text: out.text };
+          })
       );
       if (r.failed.length) console.error("[bulk-enroll] Resend errors:", r.failed);
     }

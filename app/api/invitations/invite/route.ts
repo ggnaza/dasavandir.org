@@ -2,8 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertCourseOwner } from "@/lib/assert-course-owner";
 import { logAudit } from "@/lib/audit-log";
-import { invitationEmail, sendEmailBatch } from "@/lib/email";
-import type { BatchResult } from "@/lib/email-batch";
+import { FROM, sendEmailBatch } from "@/lib/email";
+import type { BatchEmail, BatchResult } from "@/lib/email-batch";
+import { renderEmail } from "@/lib/email-template";
+import { loadTemplate } from "@/lib/email-templates/server";
+import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const studentSchema = z.object({
@@ -50,6 +53,11 @@ export async function POST(req: Request) {
   const ownerErr = await assertCourseOwner(courseId, user.id);
   if (ownerErr) return ownerErr;
 
+  // Invitation emails carry editable content from our sender address (ADR-0015):
+  // cap how many a user can send in an hour (up to 200 recipients per request).
+  const rl = await checkRateLimit(`course-invite:${user.id}`, 20, 60 * 60 * 1000);
+  if (!rl.allowed) return rateLimitResponse({ limit: 20, windowSecs: 3600 });
+
   const studentList = students
     ? students.map((s) => ({ ...s, email: s.email.trim().toLowerCase() }))
     : (emails ?? []).map((e) => ({ email: e.trim().toLowerCase(), firstName: "", lastName: "" }));
@@ -77,10 +85,16 @@ export async function POST(req: Request) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
     const signupUrl = `${siteUrl}/auth/signup`;
 
+    const template = await loadTemplate(admin, "course_invite", courseId);
     emailResult = await sendEmailBatch(
-      studentList.map(({ email, firstName }) =>
-        invitationEmail({ to: email, firstName, courseTitle: course.title, signupUrl })
-      )
+      studentList.map(({ email, firstName }): BatchEmail => {
+        const r = renderEmail({
+          subject: template.subject,
+          design: template.design,
+          vars: { name: firstName || "there", email, course: course.title, link: signupUrl },
+        });
+        return { from: FROM, to: email, subject: r.subject, html: r.html, text: r.text };
+      })
     );
     if (emailResult.failed.length) console.error("[invite] Resend errors:", emailResult.failed);
   }

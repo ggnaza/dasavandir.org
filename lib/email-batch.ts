@@ -1,7 +1,7 @@
 // Pure batching logic for bulk email sends. No imports, so it can be unit
 // tested with `node --test` (see lib/email-batch.test.ts).
 
-export type BatchEmail = { from: string; to: string; subject: string; html: string };
+export type BatchEmail = { from: string; to: string; subject: string; html: string; text?: string };
 
 type SendResult = { data: unknown; error: { message?: string } | null };
 export type BatchSender = (chunk: BatchEmail[]) => Promise<SendResult>;
