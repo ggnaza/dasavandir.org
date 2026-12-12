@@ -43,6 +43,7 @@ export function Nav({ role, userName, unreadNotifications = 0, lang = "en", modu
           { href: "/admin/learners", label: "Learners" },
           { href: "/admin/analytics", label: "Analytics" },
           { href: "/admin/users", label: "Users" },
+          { href: "/admin/email-templates", label: "Emails" },
           { href: "/admin/audit", label: "Activity" },
           { href: "/admin/settings", label: "Settings" },
           { href: "/gnahatum", label: "Gnahatum" },

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { TakersPanel } from "@/components/attestation/takers-panel";
 import { ManagersPanel } from "@/components/attestation/managers-panel";
 import { PdfImporter } from "@/components/attestation/pdf-importer";
+import { InviteEmailPanel } from "@/components/attestation/invite-email-panel";
 
 interface TestSummary {
   id: string;
@@ -179,6 +180,8 @@ export default function ManageTestsPage() {
       <ManagersPanel />
 
       <TakersPanel tests={tests ?? []} />
+
+      <InviteEmailPanel />
 
       {tests === null ? (
         <p className="text-gray-500">Loading…</p>
