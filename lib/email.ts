@@ -8,7 +8,7 @@ function getResend() {
   return _resend;
 }
 
-const FROM = "Dasavandir <info@dasavandir.org>";
+export const FROM = "Dasavandir <info@dasavandir.org>";
 
 /**
  * Send many emails through Resend's batch endpoint (100 per request) instead of

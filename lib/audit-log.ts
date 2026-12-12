@@ -21,7 +21,9 @@ export type AuditAction =
   | "unenroll_learner"
   | "suspend_learner"
   | "reactivate_learner"
-  | "reassign_review";
+  | "reassign_review"
+  | "save_email_template"
+  | "reset_email_template";
 
 export async function logAudit(
   action: AuditAction,

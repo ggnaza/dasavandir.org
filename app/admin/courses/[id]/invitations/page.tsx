@@ -34,6 +34,9 @@ export default async function InvitationsPage({ params }: { params: { id: string
       </p>
 
       <InviteForm courseId={course.id} />
+      <p className="mt-3 text-sm text-gray-500">
+        <Link href={`/admin/courses/${course.id}/emails`} className="text-orange-700 underline">Customize the invitation email</Link>
+      </p>
 
       {/* Pending */}
       {pending.length > 0 && (
